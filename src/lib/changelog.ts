@@ -8,6 +8,19 @@ export interface Release {
 /** What each version changed, newest first, in words for people who solve rather than people who code. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.4.0',
+    date: '2026-12-15',
+    changes: [
+      'Follow solving guides for all 16 events, quiz yourself on recognition and save your own algorithms.',
+      'Check a Fewest Moves solution, record memo and execution times for blind solves, or step through a Clock scramble.',
+      'Move, resize and share timer widgets. Save separate layouts for each puzzle and screen size.',
+      'Plan a cross, replay moves or race a previous solve. Find community lessons, themes and extra puzzles in Settings → Extensions.',
+      'Compare two 28-day periods in Insights and open a suggested lesson from your results.',
+      'Cadence backups now carry your layouts, packs, notes and lesson progress. Choose what to restore when importing.',
+      'After you click a timer action, Space starts the next solve. On small screens, extra widgets stay below the result.',
+    ],
+  },
+  {
     version: '0.3.0',
     date: '2026-12-15',
     changes: [
