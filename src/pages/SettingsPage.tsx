@@ -8,7 +8,7 @@ import { clearAll, db, importData, matchSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
 import { makeBackup, parseImport, toCstimer, withoutDuplicates } from '../lib/importExport'
-import { clearWorkshop } from '../lib/workshop'
+import { clearWorkshop, configure, useWorkshop } from '../lib/workshop'
 import { Workshop } from '../components/Workshop'
 import { setSettings, useSettings, type CoachFocus, type ThemeName } from '../lib/settings'
 import { toast } from '../lib/toast'
@@ -86,6 +86,7 @@ function useSection(): SectionId | null {
 
 export function SettingsPage() {
   const s = useSettings()
+  const { themePack } = useWorkshop()
   const section = useSection()
   const active: SectionId = section ?? 'account'
   const heading = useRef<HTMLHeadingElement>(null)
@@ -197,7 +198,7 @@ export function SettingsPage() {
             <Switch label="Performance mode" checked={s.performanceMode} onChange={(v) => setSettings({ performanceMode: v })} />
           </SettingsRow>
           <SettingsRow title="Theme" desc="System uses paper in light mode and graphite in dark.">
-            <button type="button" className="swatch" aria-pressed={s.theme === 'system'} onClick={() => setSettings({ theme: 'system' })}>
+            <button type="button" className="swatch" aria-pressed={!themePack && s.theme === 'system'} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: 'system' }) }}>
               <span style={{ background: 'linear-gradient(90deg, #f2f1ee 50%, #141416 50%)', padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                 <em className="split-sample">12.84</em>
               </span>
@@ -206,7 +207,7 @@ export function SettingsPage() {
             {(Object.keys(THEME_SWATCH) as (keyof typeof THEME_SWATCH)[]).map((t) => {
               const [bg, fg, acc] = THEME_SWATCH[t]
               return (
-                <button key={t} type="button" className="swatch" aria-pressed={s.theme === t} onClick={() => setSettings({ theme: t })}>
+                <button key={t} type="button" className="swatch" aria-pressed={!themePack && s.theme === t} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: t }) }}>
                   <span style={{ background: bg, color: fg, padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                     12.84
                     <i style={{ background: acc }} />

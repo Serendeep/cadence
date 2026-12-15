@@ -3,21 +3,14 @@ import { useSessionData } from '../hooks/useSessionData'
 import { EVENTS } from '../lib/events'
 import { interactiveExample, resolveLesson, type Pack } from '../lib/lessons'
 import { useSettings } from '../lib/settings'
-import { toast } from '../lib/toast'
+import { ExtensionLibrary } from './ExtensionLibrary'
+import { download, install } from '../lib/installation'
+import { permission, validateExtension, type Extra } from '../lib/extensions'
 import { configure, defaultLayout, enabled, presets, tools, useScreen, useWorkshop, type Layout, type Screen, type Tool } from '../lib/workshop'
 import { Switch } from './Bits'
 import { Dialog } from './Dialog'
 
 const Player = lazy(() => import('./LessonPlayer').then(m => ({ default: m.LessonPlayer })))
-const learnLink = (pack: Pack) => '#/learn?event=' + pack.event + '&pack=' + pack.id
-
-function download(pack: Pack) {
-  const link = document.createElement('a')
-  link.download = pack.id + '.json'
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' }))
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-}
 
 export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
   const { session, latest } = useSessionData()
@@ -30,6 +23,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
   const id = event + ':' + size
   const layout = p.layouts[id] ?? defaultLayout(size)
   const set = (next: Layout) => configure({ layouts: { ...p.layouts, [id]: next } })
+  const [extra, setExtra] = useState<Extra>()
   const [preview, show] = useState<Pack>()
   const [index, select] = useState(0)
   const [busy, checking] = useState(false)
@@ -39,18 +33,18 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
     fail('')
     try {
       if (file.size > 65536) throw Error('Use a pack under 64 KB.')
-      const { validatePack } = await import('../lib/packMoves')
-      const pack = await validatePack(await file.text())
-      if (p.packs.some(x => x.id === pack.id)) throw Error('Remove the existing pack with this ID first.')
+      const pack = await validateExtension(await file.text())
+      if ([...p.packs, ...p.extras].some(x => x.id === pack.id)) throw Error('Remove the existing pack with this ID first.')
+      if ('kind' in pack) return setExtra(pack)
       select(0)
       show(pack)
     } catch (e) { fail(e instanceof SyntaxError ? 'Choose a valid JSON file.' : (e as Error).message) }
     finally { checking(false) }
   }
-  const install = (pack: Pack) => {
-    configure({ packs: [...p.packs, pack] })
+  const add = (pack: Pack | Extra) => {
+    try { install(pack) } catch (e) { fail((e as Error).message) }
     show(undefined)
-    toast('Added ' + pack.title, { label: 'Open Learn', run: () => location.assign(learnLink(pack)) })
+    setExtra(undefined)
   }
   return <div className="workshop">
     <div className="study-actions">
@@ -92,8 +86,9 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
         </div>
       })}
       {event !== 'all' && <button className="textbtn" onClick={() => configure({ enabled: { ...p.enabled, [event]: {} } })}>Use all-puzzle defaults</button>}
-      <h3>Lesson packs</h3>
-      <p className="dim">Preview lessons, setups and algorithms before installing. Packs stay on this device.</p>
+      <ExtensionLibrary />
+      <h3>Import or create a pack</h3>
+      <p className="dim">Choose a JSON file to review its access. Imported packs never update automatically.</p>
       <div className="study-actions">
         <label className="btn primary">Add pack<input className="visually-hidden" disabled={busy} type="file" accept=".json,application/json" onChange={e => {
           const file = e.target.files?.[0]
@@ -139,9 +134,14 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
       </details>
       {busy && <p role="status">Checking puzzle moves…</p>}
       {error && <p role="alert" className="bad">{error}</p>}
+      {extra && <Dialog title={extra.title} onClose={() => setExtra(undefined)}>
+        <p>{permission(extra)}</p>
+        <p>{extra.kind === 'theme' ? extra.base + ' · ' + extra.accent : extra.scrambles.length + ' scrambles'}</p>
+        <button className="btn primary" onClick={() => add(extra)}>Install pack</button>
+      </Dialog>}
       {preview && <Dialog title={preview.title} onClose={() => show(undefined)}>
         <div className="pack-preview">
-          <p>{EVENTS.find(e => e.id === preview.event)?.name} · {preview.lessons.length} {preview.lessons.length === 1 ? 'lesson' : 'lessons'}</p>
+          <p>{permission(preview)} · {preview.lessons.length} {preview.lessons.length === 1 ? 'lesson' : 'lessons'}</p>
           <select aria-label="Preview lesson" value={index} onChange={e => select(Number(e.target.value))}>
             {preview.lessons.map((l,i) => <option key={l.id} value={i}>{l.title}</option>)}
           </select>
@@ -150,15 +150,10 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
           <div className="row">
             <button type="button" className="btn ghost" onClick={() => show(undefined)}>Cancel</button>
             <button type="button" className="btn" onClick={() => download(preview)}>Export</button>
-            <button type="button" className="btn primary" onClick={() => install(preview)}>Install pack</button>
+            <button type="button" className="btn primary" onClick={() => add(preview)}>Install pack</button>
           </div>
         </div>
       </Dialog>}
-      {p.packs.map(pack => <div className="work-row" key={pack.id}>
-        <a href={learnLink(pack)}>{pack.title}</a>
-        <button className="textbtn" onClick={() => download(pack)}>Export</button>
-        <button className="textbtn" onClick={() => configure({ packs: p.packs.filter(x => x.id !== pack.id) })}>Remove</button>
-      </div>)}
     </>}
   </div>
 }

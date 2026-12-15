@@ -4,6 +4,7 @@ import { addSolve } from '../lib/db'
 import { useDevices } from '../lib/deviceStore'
 import { eventById } from '../lib/events'
 import { drillScramble } from '../lib/drills'
+import { useWorkshop } from '../lib/workshop'
 import { nextScramble } from '../lib/scramble'
 import { useSettings } from '../lib/settings'
 import { effective } from '../lib/time'
@@ -23,6 +24,10 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const drill = settings.drill && settings.drill.sessionId === data.session?.id ? settings.drill : null
   const drillKind = drill?.kind
   const drillCases = drill?.cases
+  const { extras, practice } = useWorkshop()
+  const pack = !drill && practice && practice.sessionId === data.session?.id
+    ? extras.find(x => x.id === practice.id) : undefined
+  const pool = pack?.kind === 'puzzle' && pack.event === event ? pack.scrambles : undefined
   const [scramble, setScramble] = useState<{ text: string; event: string; drill?: DrillKind } | null>(null)
   const [scrambleError, setScrambleError] = useState(false)
   const scrambleRef = useRef(scramble)
@@ -35,7 +40,7 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const requestRef = useRef(0)
   const load = useCallback(() => {
     const request = ++requestRef.current
-    ;(drillKind ? drillScramble(drillKind, drillCases) : nextScramble(event))
+    ;(drillKind ? drillScramble(drillKind, drillCases) : pool ? Promise.resolve(pool[Math.floor(Math.random() * pool.length)]) : nextScramble(event))
       .then((text) => {
         if (request !== requestRef.current) return
         setScrambleError(false)
@@ -44,7 +49,7 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
         setScramble({ text, event, drill: drillKind })
       })
       .catch(() => request === requestRef.current && setScrambleError(true))
-  }, [event, drillKind, drillCases])
+  }, [event, drillKind, drillCases, pool])
 
   useEffect(() => {
     history.current = []

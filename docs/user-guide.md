@@ -108,7 +108,7 @@ In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply 
 
 In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
 
-Browse [community lesson packs](https://github.com/Serendeep/cadence-extensions), download the raw JSON file and select **Settings → Extensions → Add pack**. Open Learn for the matching puzzle.
+Open **Settings → Extensions** and choose **Install** beside a community pack. Select its title to open Learn. Use **Add pack** for a local file. See [Extensions](extensions.md) for updates, themes and practice scrambles.
 
 ### Interactive lessons
 

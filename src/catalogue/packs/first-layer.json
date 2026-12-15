@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "first-layer",
+  "event": "222",
+  "title": "Plan a 2×2 layer",
+  "lessons": [
+    {
+      "id": "bar",
+      "title": "Spot a matching bar",
+      "steps": [
+        "Find two touching corners that match on two faces. If there is no pair, try one turn to make one.",
+        "Hold the pair at the bottom. Find the corner that belongs next to it using both visible colours.",
+        "Insert the corner. Check the sides of the layer and repeat with a different starting colour."
+      ]
+    }
+  ]
+}

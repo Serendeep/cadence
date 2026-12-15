@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "dial-tracking",
+  "event": "clock",
+  "title": "Clock dial tracking",
+  "lessons": [
+    {
+      "id": "predict",
+      "title": "Predict a linked turn",
+      "steps": [
+        "Choose a pin setting and a wheel. Point to every hand you think the wheel will move.",
+        "Turn the wheel one mark and compare your prediction with the result. Undo the turn.",
+        "Change just one pin and predict which hands will move this time."
+      ]
+    }
+  ]
+}

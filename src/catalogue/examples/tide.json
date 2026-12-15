@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "theme",
+  "id": "tide",
+  "title": "Tide",
+  "base": "graphite",
+  "accent": "#55d9ca"
+}

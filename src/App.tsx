@@ -14,6 +14,7 @@ import { setSolving, useSolving } from './lib/solving'
 import { updateAction, updateMessage, useUpdate } from './lib/updates'
 import { useSync } from './lib/sync'
 import { SessionContext, useActiveSession } from './hooks/useSessionData'
+import { useExtensions } from './hooks/useExtensions'
 import { checkNotices } from './lib/notices'
 
 const Learn = lazy(() => import('./pages/LearnPage'))
@@ -55,7 +56,8 @@ export default function App() {
   const sync = useSync()
   const [route, setRoute] = useState<Route>(readRoute)
   const [focused, setFocused] = useState(false)
-  useTheme(settings.theme)
+  const base = useExtensions()
+  useTheme(base ?? settings.theme)
   useNotices()
 
   useEffect(() => {
