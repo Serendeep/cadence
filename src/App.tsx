@@ -10,7 +10,8 @@ import { SettingsPage } from './pages/SettingsPage'
 import { Dialog } from './components/Dialog'
 import { SolvesPage } from './pages/SolvesPage'
 import { TimerPage } from './pages/TimerPage'
-import { setSolving } from './lib/solving'
+import { setSolving, useSolving } from './lib/solving'
+import { updateAction, updateMessage, useUpdate } from './lib/updates'
 import { useSync } from './lib/sync'
 import { SessionContext, useActiveSession } from './hooks/useSessionData'
 import { checkNotices } from './lib/notices'
@@ -55,7 +56,6 @@ export default function App() {
   const [route, setRoute] = useState<Route>(readRoute)
   const [focused, setFocused] = useState(false)
   useTheme(settings.theme)
-  useUpdateNotice()
   useNotices()
 
   useEffect(() => {
@@ -116,7 +116,16 @@ export default function App() {
 }
 
 function ToastHost() {
-  const t = useToast()
+  const temporary = useToast()
+  const update = useUpdate()
+  const solving = useSolving()
+  const [dismissed, dismiss] = useState('')
+  const action = updateAction(update)
+  const message = updateMessage(update)
+  // Temporary notifications take precedence without losing a pending update.
+  const t = temporary ?? (action && !solving && dismissed !== message
+    ? { id: message, action, message } : null)
+  const close = () => temporary ? dismissToast() : dismiss(message)
   return (
     <div className="toast-wrap">
       <AnimatePresence>
@@ -132,9 +141,9 @@ function ToastHost() {
           >
             <span className="msg">{t.message}</span>
             {t.action && (
-              <button type="button" className="act" onClick={() => { t.action!.run(); dismissToast() }}>{t.action.label}</button>
+              <button type="button" className="act" onClick={() => { close(); t.action!.run() }}>{t.action.label}</button>
             )}
-            <button type="button" className="x" aria-label="Dismiss" onClick={dismissToast}><CloseIcon /></button>
+            <button type="button" className="x" aria-label="Dismiss" onClick={close}><CloseIcon /></button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -146,12 +155,9 @@ interface DesktopBridge {
   isDesktop: true
   onBluetoothDevices: (cb: (d: { id: string; name: string }[]) => void) => () => void
   selectBluetoothDevice: (id: string) => void
-  onUpdate: (cb: (u: { kind: 'available' | 'ready'; version: string }) => void) => () => void
-  installUpdate: () => void
 }
 const desktop = (window as unknown as { desktop?: DesktopBridge }).desktop
 
-const UPDATE_TOAST_MS = 60 * 60 * 1000
 
 // late enough that the install hint and a pending update speak first
 const NOTICE_DELAY_MS = 8000
@@ -168,20 +174,6 @@ function useNotices() {
       document.removeEventListener('visibilitychange', check)
     }
   }, [])
-}
-
-function useUpdateNotice() {
-  useEffect(
-    () =>
-      desktop?.onUpdate((u) =>
-        toast(
-          u.kind === 'ready' ? `Version ${u.version} is ready` : `Version ${u.version} is available`,
-          { label: u.kind === 'ready' ? 'Restart' : 'Download', run: () => desktop.installUpdate() },
-          UPDATE_TOAST_MS,
-        ),
-      ),
-    [],
-  )
 }
 
 /** The desktop app has no browser device chooser, so the app shows its own. */

@@ -2,7 +2,7 @@ const { app, BrowserWindow, ipcMain, net, protocol, shell } = require('electron'
 const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
-const { updateMode } = require('./updateMode.cjs')
+const { updateMode, createUpdateChecker } = require('./updateMode.cjs')
 const { saveBackup } = require('./backups.cjs')
 
 const DIST = path.join(__dirname, '..', 'dist')
@@ -147,27 +147,32 @@ function startUpdates() {
   const { autoUpdater } = require('electron-updater')
   const mode = updateMode(process.platform, process.env.APPIMAGE)
   autoUpdater.logger = null
-  autoUpdater.autoDownload = mode === 'install'
-  const tell = (msg) => BrowserWindow.getAllWindows().forEach((w) => w.webContents.send('update', msg))
-  autoUpdater.on('update-available', (info) => {
-    if (mode === 'notify') tell({ kind: 'available', version: info.version })
+  const updates = createUpdateChecker(autoUpdater, mode, (state) => {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed() && !w.webContents.isDestroyed()) w.webContents.send('update', state)
+    }
   })
-  autoUpdater.on('update-downloaded', (info) => tell({ kind: 'ready', version: info.version }))
-  // offline or GitHub unreachable: try again on the next check, never bother the user
-  autoUpdater.on('error', (e) => console.error('Update check failed:', e?.message ?? e))
-  ipcMain.on('update-install', () => {
-    if (mode === 'install') autoUpdater.quitAndInstall()
-    else void shell.openExternal(RELEASES_URL)
+  ipcMain.on('update-status', (e) => {
+    if (e.senderFrame === e.sender.mainFrame) e.reply('update', updates.status())
   })
-  const check = () => autoUpdater.checkForUpdates().catch(() => {})
-  check()
-  setInterval(check, UPDATE_CHECK_MS)
+  ipcMain.handle('update-check', (e) => {
+    if (e.senderFrame === e.sender.mainFrame) return updates.check()
+  })
+  ipcMain.on('update-install', (e) => {
+    if (e.senderFrame !== e.sender.mainFrame) return
+    const { kind } = updates.status()
+    if (kind === 'ready') autoUpdater.quitAndInstall()
+    else if (kind === 'available' || kind === 'unsupported') void shell.openExternal(RELEASES_URL)
+  })
+  void updates.check()
+  setInterval(updates.check, UPDATE_CHECK_MS)
 }
 
 app.whenReady().then(() => {
   if (!DEV_URL) serveDist()
-  createWindow()
   if (app.isPackaged) startUpdates()
+  else ipcMain.on('update-status', (e) => e.reply('update', { kind: 'unsupported' }))
+  createWindow()
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createWindow()
   })

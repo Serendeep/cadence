@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { startDesktopBackups } from './lib/backups'
 import { startDiagnostics } from './lib/diag'
+import { startDesktopUpdates, type DesktopUpdates } from './lib/updates'
 import { startWebApp } from './lib/pwa'
 import { getSettings, subscribeSettings } from './lib/settings'
 import { repairSmartCubeSplits } from './lib/repairSplits'
@@ -13,7 +14,8 @@ import './styles/app.css'
 
 startDiagnostics(() => getSettings().shareDiagnostics)
 subscribeSettings(keepScreenAwake(() => getSettings().keepAwake))
-if (!('desktop' in window)) startWebApp()
+if ('desktop' in window) startDesktopUpdates(window.desktop as DesktopUpdates)
+else startWebApp()
 startSync()
 startDesktopBackups()
 // asks the browser not to evict the solves under storage pressure; unsupported or refused changes nothing
