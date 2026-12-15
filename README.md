@@ -54,6 +54,7 @@ Solves live in the browser's or the desktop app's own database. Nothing leaves t
 For people using Cadence:
 
 - [User guide](docs/user-guide.md) covers timing, sessions, Insights, Learn, extensions, import and export, and sync.
+- [Learning guide](docs/learning.md) covers method paths, quizzes, personal algorithms and review storage.
 - [Smart cubes and timers](docs/smart-cubes.md): connecting each device, the lab, rotations, fixing Bluetooth.
 
 For contributors:

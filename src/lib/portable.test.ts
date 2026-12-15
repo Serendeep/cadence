@@ -74,3 +74,12 @@ it('restores validated themes without enabling downloads or binding a session by
   portable.preferences.extras[0].accent = 'invalid'
   await expect(validatePortable(portable)).rejects.toThrow()
 })
+
+it('checks learning progress and personal algorithms before restoring them', async () => {
+  const data = snapshot([])
+  const review = { collections: ['Corners'], opened: 123, step: 2, variants: ["R U R'"], attempts: [false, true] }
+  data.reviews = { '333': { corner: review } }
+  expect((await validatePortable(data)).reviews['333'].corner).toEqual(review)
+  review.variants = ['(R)999999']
+  await expect(validatePortable(data)).rejects.toThrow()
+})
