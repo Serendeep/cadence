@@ -36,3 +36,33 @@ it('leaves edges alone during the blind corner cycle', async () => {
   expect(start.patternData.EDGES).toEqual(solved.patternData.EDGES)
   expect(start.patternData.CORNERS.pieces.filter((piece, i) => piece !== i)).toHaveLength(3)
 })
+
+it('isolates the flipped wings and opposite pair swap on 4x4', async () => {
+  const solved = (await puzzles['4x4x4'].kpuzzle()).defaultPattern()
+  const items = curriculum('444').flatMap(p => p.items)
+  for (const [id, indices] of [['oll-parity', [2, 8]], ['parity', [0, 2, 8, 16]]] as const) {
+    const start = solved.applyAlg(startingMoves(items.find(l => l.id === id)!)!)
+    expect(start.patternData.CORNERS).toEqual(solved.patternData.CORNERS)
+    expect(start.patternData.EDGES.pieces.flatMap((p, i) => p === i ? [] : [i])).toEqual(indices)
+  }
+})
+
+it('restores every Skewb corner during the last centre cycle', async () => {
+  const solved = (await puzzles.skewb.kpuzzle()).defaultPattern()
+  const item = curriculum('skewb').flatMap(p => p.items).find(l => l.id === 'sarah-centres')!
+  const start = solved.applyAlg(startingMoves(item)!)
+  expect(start.patternData.CORNERS).toEqual(solved.patternData.CORNERS)
+  expect(start.patternData.CENTERS.pieces.filter((piece, i) => piece !== i)).toHaveLength(3)
+})
+
+for (const event of ['444bf', '555bf']) it('isolates centre and wing cycles on ' + event, async () => {
+  const solved = (await puzzles[twistyPuzzle(event)].kpuzzle()).defaultPattern()
+  const items = curriculum(event).flatMap(p => p.items)
+  for (const [id, orbit] of [['centre-cycle', event === '444bf' ? 'CENTERS' : 'CENTERS2'], ['wing-cycle', 'EDGES']]) {
+    const start = solved.applyAlg(startingMoves(items.find(l => l.id === id)!)!)
+    for (const [name, data] of Object.entries(start.patternData)) {
+      if (name === orbit) expect(data.pieces.filter((piece, i) => piece !== solved.patternData[name].pieces[i])).toHaveLength(3)
+      else expect(data).toEqual(solved.patternData[name])
+    }
+  }
+})
