@@ -1,3 +1,4 @@
+import { attempts, type Round } from '../lib/timerExtras'
 import { TimerDigits } from '../components/TimerDigits'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
@@ -10,7 +11,7 @@ import type { InputSource, Penalty } from '../lib/types'
 import { DrillBanner } from '../components/DrillBanner'
 import { CubeNet, Twisty } from '../components/Cube'
 import { Results } from '../components/Results'
-import { defaultLayout, useScreen, useWorkshop } from '../lib/workshop'
+import { defaultLayout, enabled, useScreen, useWorkshop } from '../lib/workshop'
 import { TimerTools } from '../components/TimerTools'
 import { TimerSides, Trend } from '../components/TimerSides'
 import { TimerConfigBar } from '../components/TimerConfigBar'
@@ -31,9 +32,14 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
     setPending(entry)
     save({ ...result, source }, () => setPending((cur) => cur === entry ? null : cur))
   }, [save, source, sessionId, scramble, last?.id])
+  const prefs = useWorkshop()
+  const [contest, startRound] = useState<Round>()
+  const round = contest && data.session && contest.session === sessionId && !drill && enabled(prefs, data.session.event, 'competition') ? contest : undefined
+  const scores = useMemo(() => round ? attempts(data.solves, round) : [], [data.solves, round])
+  const competing = round && scores.length < round.count && !typing
   const engine = useTimerEngine(
     {
-      inspection: settings.inspection && !isBlind(data.session?.event ?? '333'),
+      inspection: (settings.inspection || !!competing) && !isBlind(data.session?.event ?? '333'),
       holdMs: settings.holdMs,
       voice: settings.inspectionVoice,
       source: external ? 'external' : 'manual',
@@ -73,7 +79,6 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
 
   const ev = eventById(data.session?.event ?? '333')
   const screen = useScreen()
-  const prefs = useWorkshop()
   const layout = prefs.layouts[ev.id + ':' + screen] ?? defaultLayout(screen)
   const showPreview = layout.preview ?? settings.scramblePreview
   const preview = useMemo(() => (showPreview && scramble && ev.is3x3 ? scrambledState(scramble) : null), [showPreview, scramble, ev.is3x3])
@@ -81,7 +86,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
   return (
     <div className={'page timer-page' + (layout.averages ? '' : ' no-averages')} onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
       <div className="band top">
-        <TimerConfigBar data={data} settings={settings} />
+        <TimerConfigBar data={data} settings={settings} competing={!!competing} />
         {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
         <ScrambleLine scramble={scramble} scrambleError={scrambleError} onNewScramble={onNewScramble} onPrevious={onPrevious} />
       </div>
@@ -113,7 +118,8 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
             <a href="#/settings?devices">Connect a timer or cube</a>
           </div>
         )}
-        <TimerTools values={data.values} event={ev.id} />
+        <TimerTools key={sessionId} values={data.values} event={ev.id} scramble={scramble} round={round} scores={scores}
+          begin={count => startRound(count && sessionId != null ? { count, session: sessionId, started: Date.now() } : undefined)} />
         {screen === 'compact' && (layout.recent > 0 || layout.trend) && <div className={'compact-info' + (layout.swap ? ' reversed' : '')}>
           {layout.recent > 0 && <div className="num">{data.values.slice(-layout.recent).reverse().map(v => formatMs(v, dec)).join('  ·  ')}</div>}
           {layout.trend && <Trend values={data.values} />}

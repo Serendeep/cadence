@@ -1,3 +1,4 @@
+import { sendClock } from '../lib/streamClock'
 import { useLayoutEffect, useRef } from 'react'
 import type { Settings } from '../lib/settings'
 import { formatMs } from '../lib/time'
@@ -15,6 +16,7 @@ export function TimerDigits({ start, display, settings, className, active }: Pro
   const ref = useRef<HTMLDivElement>(null)
   const { decimals, timerUpdate, performanceMode } = settings
   useLayoutEffect(() => {
+    sendClock(start != null && timerUpdate === 'hidden' ? 'solve' : display, timerUpdate === 'hidden' ? undefined : start, decimals)
     const el = ref.current!
     const node = el.firstChild ?? el.appendChild(document.createTextNode(''))
     let previous = node.textContent ?? ''

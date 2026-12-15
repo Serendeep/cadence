@@ -16,7 +16,9 @@ export function recordAttempt(review: Review, clean: boolean, now: number): Revi
   return { ...review, tries: (review.tries ?? 0) + 1, streak, due: now + (clean ? Math.min(30, 2 ** (streak - 1)) * 86400000 : 600000) }
 }
 
-export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds' }
+export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds',
+  competition: 'Competition simulator', previous: 'Race a previous solve', metric: 'Custom statistic',
+  cross: 'Cross planner', studio: 'Move studio', stream: 'OBS capture' }
 export type Tool = keyof typeof tools
 export type Layout = { recent: number; trend: boolean; averages: boolean; swap: boolean; preview?: boolean }
 export type Screen = 'wide' | 'compact'

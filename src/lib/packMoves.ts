@@ -10,7 +10,7 @@ export function startingMoves(lesson: Lesson) {
 
 /** The Square-1 model represents a corner as two adjacent 30-degree wedges.
  * Check both ends of each cut before the model can split a physical corner. */
-function blocked(pieces: number[]) {
+export function blocked(pieces: number[]) {
   return [[11, 0], [5, 6], [23, 12], [17, 18]].some(([i, j]) => {
     const a = pieces[i], b = pieces[j]
     const first = Math.min(a, b)

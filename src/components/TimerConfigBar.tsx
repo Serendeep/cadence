@@ -11,7 +11,7 @@ import { Menu } from './Menu'
 const INPUT_LABEL: Record<InputMethod, string> = { keyboard: 'keyboard', typing: 'typing', stackmat: 'stackmat', gantimer: 'gan timer', smartcube: 'smart cube' }
 
 /** Event, session, inspection and input as a row of quiet text menus. */
-export function TimerConfigBar({ data, settings }: { data: SessionData; settings: Settings }) {
+export function TimerConfigBar({ data, settings, competing }: { data: SessionData; settings: Settings; competing?: boolean }) {
   const devices = useDevices()
   const counts = useSessionCounts()
   const [showArchived, setShowArchived] = useState(false)
@@ -84,7 +84,7 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
       />
       {isBlind(ev.id) ? (
         <span className="textbtn" title="WCA blindfolded events have no inspection">inspection <b>none</b></span>
-      ) : (
+      ) : competing ? <span className="textbtn">Round inspection <b>15s</b></span> : (
         <button type="button" className="textbtn" onClick={() => setSettings({ inspection: !settings.inspection })} aria-pressed={settings.inspection}>
           inspection <b>{settings.inspection ? '15s' : 'off'}</b>
         </button>

@@ -1,0 +1,15 @@
+.move-studio { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 16px; }
+.move-studio p { margin: 0; }
+.move-studio .lesson-views { justify-content: flex-start; }
+.move-studio label { display: grid; gap: 4px; font-size: 13px; }
+.move-studio textarea { width: 100%; font: 14px/1.5 var(--mono); resize: vertical; }
+.move-studio select { max-width: 100%; }
+.move-studio [role="alert"] { color: var(--bad); }
+.move-studio .twisty-host { margin: auto; width: 100%; height: clamp(160px, 26dvh, 240px); }
+.move-studio .demonstration { width: 100%; margin: 0; }
+.move-studio .mono { max-height: 7em; overflow-y: auto; }
+@media (max-width: 540px) {
+  .dialog:has(.move-studio) { padding: 16px; }
+  .move-studio textarea, .move-studio input, .move-studio select { font-size: 16px; }
+  .move-studio .study-actions { gap: 6px 12px; }
+}
