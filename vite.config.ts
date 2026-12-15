@@ -10,7 +10,7 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      // registered from App, and only in the browser: Electron serves app:// where service workers do not apply
+      // registered only in the browser since Electron serves app:// where service workers do not apply
       injectRegister: false,
       registerType: 'prompt',
       includeAssets: ['favicon.svg', 'icons/apple-touch-icon.png', 'voice/*.mp3'],

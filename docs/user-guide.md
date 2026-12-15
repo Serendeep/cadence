@@ -237,6 +237,10 @@ Signing out keeps your solves on the device. Delete synced data erases the copy 
 
 See [Install](../README.md#install) in the README for phones, browsers and the desktop apps.
 
+Open **Settings → About → Check for updates** to check manually. If an update is already available, the button shows **Reload** in the browser, **Restart** after a desktop download, or **Download** for desktop packages you update yourself.
+
+Update prompts wait until your solve ends. If you dismiss one, you can still apply the update from **Settings → About**. If a check fails, reconnect and try again there.
+
 After an update, the timer offers a short What's new list that opens only if you tap it. The same list, the version you run, and links to star or share the project are under Settings > About.
 
 Once you have used Cadence for a while (100 solves over 3 days, then 300 solves), it asks once each whether you would star it and share it. Closing either message means it never asks again.

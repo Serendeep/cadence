@@ -8,6 +8,15 @@ export interface Release {
 /** What each version changed, newest first, in words for people who solve rather than people who code. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.3.0',
+    date: '2026-12-15',
+    changes: [
+      'Create and preview lesson packs with puzzle states and setup moves. Try a community pack from Settings → Extensions.',
+      'Check for updates in Settings → About. If you dismiss an update, you can still find it there.',
+      'Update prompts wait until your solve ends and return after other notifications clear.',
+    ],
+  },
+  {
     version: '0.2.0',
     date: '2026-12-15',
     changes: [

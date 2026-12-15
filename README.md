@@ -30,7 +30,7 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 - In Chrome or Edge, tap Install when offered, or use Settings > Account > Install the app.
 - On an iPhone, tap Share, then Add to Home Screen.
 
-The installed app works offline and updates itself. A Reload button appears when a new version is ready.
+The installed web app works offline. To check for updates manually or find a dismissed update, open **Settings → About**. A Reload button appears when a new version is ready.
 
 **Computer.** Download the file for your system from [Releases](https://github.com/Serendeep/cadence/releases/latest). The builds aren't code-signed, so each system asks once before the first launch.
 
@@ -40,7 +40,7 @@ The installed app works offline and updates itself. A Reload button appears when
 | macOS | Open the `.dmg` (`arm64` for Apple silicon, the other for Intel) and drag the app to Applications. On first launch, go to System Settings > Privacy & Security and click Open Anyway. If macOS calls the app damaged, run `xattr -cr /Applications/Cadence.app` in Terminal. |
 | Linux | Run the `.AppImage` after `chmod +x Cadence-*.AppImage`. Or install a package: `sudo apt install ./cadence_*.deb` or `sudo pacman -U cadence-*.pacman`. |
 
-The desktop app checks for updates at launch and every six hours. On Windows and with the AppImage, it downloads the update and offers a restart. On macOS and with the `.deb` or `.pacman` packages, it links you to the download instead: unsigned Mac apps can't replace themselves, and the package manager owns those installs.
+The desktop app checks for updates at launch and every six hours. You can also use **Settings → About → Check for updates**. On Windows and with the AppImage, it downloads the update and offers a restart. On macOS and with the `.deb` or `.pacman` packages, it links you to the download instead: unsigned Mac apps can't replace themselves, and the package manager owns those installs.
 
 ## Your data
 

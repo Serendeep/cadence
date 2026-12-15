@@ -13,7 +13,11 @@ contextBridge.exposeInMainWorld('desktop', {
   onUpdate(cb) {
     const listener = (_e, msg) => cb(msg)
     ipcRenderer.on('update', listener)
+    ipcRenderer.send('update-status')
     return () => ipcRenderer.off('update', listener)
+  },
+  checkForUpdates() {
+    return ipcRenderer.invoke('update-check')
   },
   installUpdate() {
     ipcRenderer.send('update-install')

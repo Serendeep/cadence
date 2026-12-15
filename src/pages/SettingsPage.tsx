@@ -17,6 +17,7 @@ import { hasAutoBackups, openBackups } from '../lib/backups'
 import { signOut } from '../lib/sync'
 import { playCall, VOICES } from '../lib/voice'
 import { REPO_URL, shareCadence } from '../lib/notices'
+import { checkForUpdates, updateAction, updateMessage, useUpdate } from '../lib/updates'
 import { WhatsNew } from '../components/WhatsNew'
 import { Dialog } from '../components/Dialog'
 
@@ -59,7 +60,7 @@ const SECTIONS = [
   { id: 'extensions', label: 'Extensions', hint: 'Tools and lesson packs' },
   { id: 'devices', label: 'Devices', hint: 'Timers and smart cubes' },
   { id: 'data', label: 'Your data', hint: 'Import, export, delete' },
-  { id: 'about', label: 'About', hint: "Version and what's new" },
+  { id: 'about', label: 'About', hint: "Updates and what's new" },
 ] as const
 type SectionId = (typeof SECTIONS)[number]['id']
 
@@ -358,6 +359,7 @@ export function SettingsPage() {
           )}
           {active === 'about' && (
             <>
+          <UpdateSettings />
           <SettingsRow title={`Cadence ${__APP_VERSION__}`} desc="Free software, GPL v3 or later. Uses cubing.js and gan-web-bluetooth. Device drivers and voices adapted from csTimer by Shuang Chen.">
             <WhatsNew />
             <a className="btn" href={REPO_URL} target="_blank" rel="noreferrer">Star on GitHub</a>
@@ -399,4 +401,22 @@ export function SettingsPage() {
       </AnimatePresence>
     </div>
   )
+}
+
+function UpdateSettings() {
+  const update = useUpdate()
+  const action = updateAction(update)
+  const busy = update.kind === 'checking' || update.kind === 'downloading'
+  return <div className="setting">
+    <div>
+      <h3>Updates</h3>
+      <p role="status">{updateMessage(update)}</p>
+    </div>
+    <div className="ctl">
+      {action ? <button type="button" className="btn primary" onClick={action.run}>{action.label}</button>
+        : update.kind === 'unsupported' ? <a className="btn" href={REPO_URL + '/releases/latest'} target="_blank" rel="noreferrer">View latest release</a>
+        : <button type="button" className="btn" disabled={busy} onClick={() => void checkForUpdates()}>Check for updates</button>}
+      {update.kind === 'error' && 'desktop' in window && <a className="btn ghost" href={REPO_URL + '/releases/latest'} target="_blank" rel="noreferrer">View latest release</a>}
+    </div>
+  </div>
 }
