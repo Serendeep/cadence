@@ -1,9 +1,15 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import { EVENTS } from './events'
 import { toast } from './toast'
 import type { Pack } from './lessons'
 
 export interface Review {
+  step?: number
+  opened?: number
+  completed?: boolean
+  attempts?: boolean[]
+  variants?: string[]
+  collections?: string[]
   note?: string
   saved?: boolean
   tries?: number
@@ -85,9 +91,12 @@ export function configure(change: Partial<Preferences>) {
 export function useReviews(event: string) {
   const key = 'cadence:reviews:' + event
   const [reviews, set] = useState(() => read<Record<string, Review>>(key, {}))
-  return { reviews, update(id: string, review: Review) {
-    const next = { ...reviews, [id]: review }
+  const latest = useRef(reviews)
+  const update = useCallback((id: string, review: Review) => {
+    const next = { ...latest.current, [id]: { ...latest.current[id], ...review } }
+    latest.current = next
     set(next)
     write(key, next)
-  } }
+  }, [key])
+  return { reviews, update }
 }

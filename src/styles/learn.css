@@ -1,0 +1,11 @@
+.goal { display: grid; gap: 8px; margin-bottom: 16px; }
+.goal, .chapter { color: var(--dim); font-size: 14px; }
+.goal select { min-width: 0; width: 100%; }
+.library > select { margin-top: 12px; }
+.chapter { justify-content: space-between; margin-bottom: 10px; }
+.lesson-links { margin-block: 18px; }
+.notebook form { display: flex; align-items: center; gap: 10px; }
+.notebook input { min-width: 0; }
+.notebook .textbtn, .quiz-options .btn { white-space: normal; overflow-wrap: anywhere; height: auto; }
+.quiz-options { display: grid; gap: 8px; margin-top: 12px; }
+.quiz-options .btn { padding: 10px; }
