@@ -77,6 +77,11 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
         return
       }
       if (cfgRef.current.source === 'external') {
+        if (cfgRef.current.blind && s.phase === 'running' && !s.splits.length && e.code === 'Space' && !e.repeat) {
+          e.preventDefault()
+          dispatch({ type: 'press', at: performance.now() })
+          return
+        }
         // with a Stackmat or GAN timer the keyboard only starts inspection
         if (e.code === 'Space' && !e.repeat && cfgRef.current.inspection && s.phase === 'idle') {
           e.preventDefault()
@@ -156,7 +161,9 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
       } else if (status === 'stopped' && (s.phase === 'running' || (armed && time > 0 && s.phase !== 'stopped'))) {
         // the stop packet carries the whole time, so a solve whose start packet was lost is still recorded
         armed = false
-        const result: TimerResult = { time, penalty: s.phase === 'running' ? s.penalty : 'ok', splits: [time] }
+        const memo = s.phase === 'running' ? s.splits[0] : undefined
+        const splits = memo != null && memo > 0 && memo < time ? [memo, time] : [time]
+        const result: TimerResult = { time, penalty: s.phase === 'running' ? s.penalty : 'ok', splits }
         commit({ phase: 'stopped', result })
         finishRef.current(result)
       } else if (status === 'idle' && s.phase === 'stopped') {
@@ -167,7 +174,8 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
 
   const pointerDown = useCallback((e: React.PointerEvent) => {
     const s = stateRef.current
-    if (!cfgRef.current.enabled || cfgRef.current.source === 'external') return
+    if (!cfgRef.current.enabled) return
+    if (cfgRef.current.source === 'external' && !(cfgRef.current.blind && s.phase === 'running' && !s.splits.length)) return
     if (s.phase !== 'running' && ignoredTarget(e.target)) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     dispatch({ type: 'press', at: performance.now() })

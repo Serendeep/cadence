@@ -5,6 +5,7 @@ import type { InputSource, Penalty, TimedMove } from '../lib/types'
 export interface TimerSaveInput {
   time: number
   penalty: Penalty
+  solution?: string
   splits?: number[]
   moves?: TimedMove[]
   rotations?: TimedMove[]
