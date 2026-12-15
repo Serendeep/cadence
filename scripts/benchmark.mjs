@@ -7,14 +7,26 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 4173 } })
 const url = server.resolvedUrls.local[0]
 const median = (a) => [...a].sort((a, b) => a - b)[Math.floor(a.length / 2)]
 
+const failures = []
+function check(name, value, max, min = 0) {
+  if (!Number.isFinite(value) || value < min || value > max) failures.push(`${name} was ${value}, expected ${min} to ${max}`)
+}
+
+async function localPage() {
+  const page = await browser.newPage({ serviceWorkers: 'block' })
+  await page.route(/^https?:/, route => route.request().url().startsWith(url) ? route.continue() : route.abort())
+  return page
+}
+
 async function sample(name, settings) {
-  const page = await browser.newPage()
   const external = !settings
+  const page = external ? await browser.newPage() : await localPage()
   if (settings) await page.addInitScript((s) => localStorage.setItem('better-cstimer:settings', JSON.stringify(s)), settings)
   await page.goto(external ? 'https://cstimer.net/' : url, { waitUntil: 'domcontentloaded' })
   const selector = external ? '#lcd' : '.clock'
   await page.waitForSelector(selector)
   await wait(3000)
+  if (!external) await page.waitForSelector('.preview-corner .net')
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
@@ -22,6 +34,10 @@ async function sample(name, settings) {
   await wait(750)
   await page.keyboard.up('Space')
   await wait(950)
+  if (!external) {
+    await page.waitForSelector('.clock.running')
+    check('Active scramble previews', await page.locator('.preview-corner, .compact-preview').count(), 0)
+  }
   await page.evaluate((selector) => {
     const clock = document.querySelector(selector)
     let previous = clock.textContent
@@ -50,13 +66,19 @@ async function sample(name, settings) {
   await wait(300)
   const result = await page.locator(selector).textContent()
   if (!(parseFloat(result) > 7)) throw new Error(`${name} did not complete a solve: ${result}`)
+  if (!external) {
+    const hidden = settings.timerUpdate === 'hidden'
+    check(name + ' updates/s', median(rate), hidden ? 0 : settings.performanceMode ? 11 : 120, hidden ? 0 : settings.performanceMode ? 8 : 30)
+    check(name + ' task ms/s', median(work), hidden ? 30 : settings.performanceMode ? 100 : 300)
+    check(name + ' script ms/s', median(script), hidden ? 10 : 50)
+  }
   console.log(name, { updatesPerSecond: median(rate), taskMsPerSecond: median(work), scriptMsPerSecond: median(script), result })
   await page.close()
 }
 
 // Populate a fresh, isolated browser context. Never touch an existing browser profile.
 async function largeSession() {
-  const page = await browser.newPage()
+  const page = await localPage()
   await page.goto(url)
   await page.waitForSelector('.firstrun')
   await page.evaluate(async () => {
@@ -71,7 +93,7 @@ async function largeSession() {
       const tx = db.transaction('solves', 'readwrite')
       const table = tx.objectStore('solves')
       for (let j = i; j < i + 5000; j++) {
-        table.add({ sessionId, date: start + j * 90000, time: 10000 + j % 7171, event: '333',
+        table.add({ sessionId, date: start + j * 90000, time: j >= 99997 ? 40000 : 10000 + j % 7171, event: '333',
           scramble: 'F U R', penalty: 'ok', uid: 'sample-' + j, updated: 1 })
       }
       await new Promise((resolve, reject) => {
@@ -86,7 +108,10 @@ async function largeSession() {
   await page.waitForFunction(() => parseFloat(document.querySelector('.clock')?.textContent) >= 10)
   const latestMs = Date.now() - start
   await page.waitForSelector('.lastsolve')
-  console.log('100,000 solves', { latestMs, historyMs: Date.now() - start })
+  const historyMs = Date.now() - start
+  console.log('100,000 solves', { latestMs, historyMs })
+  check('Latest result ms', latestMs, 1500)
+  check('History ms', historyMs, 18000)
   await page.evaluate(() => {
     window.longTasks = []
     new PerformanceObserver((list) => {
@@ -112,6 +137,10 @@ async function largeSession() {
   }
   await page.waitForFunction(() => document.querySelector('.side .idx')?.textContent === '100005')
   const { latencies, longTasks } = await page.evaluate(() => ({ latencies: window.latencies, longTasks: window.longTasks }))
+  check('Key events', latencies.length, 10, 10)
+  check('Median keydown ms', median(latencies), 25)
+  check('Worst keydown ms', Math.max(...latencies), 100)
+  check('Longest task ms', Math.max(0, ...longTasks), 150)
   console.log('Keydown to clock DOM update', { medianMs: median(latencies), maxMs: Math.max(...latencies), longTasks })
   for (const [name, selector] of [['Solves', 'tbody tr'], ['Insights', '.chart-cursor'], ['Timer', '.clock']]) {
     const elapsed = await page.evaluate(([name, selector]) => new Promise((resolve) => {
@@ -121,11 +150,26 @@ async function largeSession() {
         listener.disconnect()
         resolve(Math.round(performance.now() - start))
       })
+      setTimeout(() => { listener.disconnect(); resolve(Infinity) }, 10000)
       listener.observe(document.querySelector('#root'), { childList: true, subtree: true })
       document.querySelector(`nav [aria-label="${name}"]`).click()
     }), [name, selector])
+    check(name + ' ms', elapsed, name === 'Insights' ? 2000 : 800)
     console.log(`${name} content ready in ${elapsed} ms`)
     await wait(400)
+    if (name === 'Insights') {
+      const start = Date.now()
+      await page.getByRole('button', { name: 'All 3x3', exact: true }).click()
+      await page.waitForSelector('[aria-pressed=true]:has-text("All 3x3")')
+      await page.waitForSelector('.chart-cursor')
+      const elapsed = Date.now() - start
+      console.log(`All 3x3 ready in ${elapsed} ms`)
+      check('All 3x3 ms', elapsed, 2500)
+      // The three slow finishes in the fixture should link straight to the pair lesson.
+      await page.locator('.practice a[href="#/learn?event=333&lesson=pair"]').click()
+      await page.locator('.lesson-title h2', { hasText: 'Follow a pair' }).waitFor()
+      await page.locator('.twisty-host twisty-player').waitFor()
+    }
   }
   await page.close()
 }
@@ -135,6 +179,8 @@ try {
   await sample('Cadence', {})
   await sample('Cadence performance', { performanceMode: true })
   await sample('Cadence hidden', { timerUpdate: 'hidden' })
+  if (failures.length) throw Error(failures.join('\n'))
+  console.log('Local budgets passed')
   if (process.argv.includes('--compare')) await sample('csTimer', null)
 } finally {
   await browser.close()
