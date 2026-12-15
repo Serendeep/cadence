@@ -3,14 +3,13 @@ import { AccountSettings } from '../components/AccountSettings'
 import { ImportDialog, type ImportPreview } from '../components/ImportDialog'
 import { SettingsRow } from '../components/SettingsRow'
 import { AnimatePresence } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Segmented, Switch } from '../components/Bits'
 import { clearAll, db, importData, matchSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
 import { makeBackup, parseImport, toCstimer, withoutDuplicates } from '../lib/importExport'
 import { clearWorkshop, configure, useWorkshop } from '../lib/workshop'
-import { Workshop } from '../components/Workshop'
 import { setSettings, useSettings, type CoachFocus, type ThemeName } from '../lib/settings'
 import { toast } from '../lib/toast'
 import { installApp, useCanInstall } from '../lib/pwa'
@@ -32,6 +31,8 @@ const THEME_SWATCH: Record<Exclude<ThemeName, 'system'>, [string, string, string
   paper: ['#f2f1ee', '#1b1b1b', '#c62f36'],
   'mono-light': ['#ffffff', '#111111', '#2a62c9'],
 }
+
+const Workshop = lazy(() => import('../components/Workshop').then(m => ({ default: m.Workshop })))
 
 function download(name: string, data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
@@ -310,7 +311,7 @@ export function SettingsPage() {
           </SettingsRow>
             </>
           )}
-          {(active === 'layout' || active === 'extensions') && <Workshop key={active} section={active} />}
+          {(active === 'layout' || active === 'extensions') && <Suspense fallback={<p role="status">Loading settings…</p>}><Workshop key={active} section={active} /></Suspense>}
           {active === 'devices' && (
             <>
           <SettingsRow

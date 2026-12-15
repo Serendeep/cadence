@@ -1,3 +1,4 @@
+import type { Round } from '../lib/timerExtras'
 import { ClockDials } from './ClockDials'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useMemo } from 'react'
@@ -20,6 +21,9 @@ const TREND = 50
 const AVG_ROWS = [5, 12, 50, 100, 1000] as const
 
 interface SidesProps {
+  round?: Round
+  scores?: number[]
+  begin?: (count?: 3 | 5) => void
   layout: Layout
   sides?: boolean
   busy: boolean
@@ -31,7 +35,7 @@ interface SidesProps {
   decimals: 2 | 3
 }
 
-export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves, values, stats, decimals, sides = false, busy, scramble }: SidesProps) {
+export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves, values, stats, decimals, sides = false, busy, scramble, round, scores, begin }: SidesProps) {
   const { sideScope, scramblePreview } = useSettings()
   const { seconds } = useWorkshop()
   const { before, after } = arrange(layout, scramblePreview, sides)
@@ -44,7 +48,7 @@ export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves
   const scopeSlot = [...before, ...after].find(slot => slot === 'averages' || slot === 'stats' || slot === 'trend')
 
   function content(slot: Widget, large: boolean) {
-    if (slot === 'extensions') return <TimerTools values={values} event={event} />
+    if (slot === 'extensions') return <TimerTools key={session?.id} values={values} event={event} scramble={scramble} round={round} scores={scores ?? []} begin={begin} />
     if (slot === 'preview' && event === 'clock') return scramble && <ClockDials key={scramble} scramble={scramble} />
     if (slot === 'preview') return !isBlind(event) && scramble && <Preview event={event} scramble={scramble} large={large} />
     if (slot === 'goals') {

@@ -1,3 +1,4 @@
+import { validateExtension } from './extensions'
 import { validateLayout } from './layouts'
 import { EVENTS } from './events'
 import { isObj, solveKey } from './importExport'
@@ -30,7 +31,9 @@ export function snapshot(solves: Solve[]): Portable {
     const id = 'solve-' + solve.id
     if (wanted.has(id)) scrambles[id] = solveKey(solve)
   }
-  return { preferences: getWorkshop(), reviews, scrambles }
+  // A practice session belongs to this database and network consent to this device.
+  const preferences = { ...getWorkshop(), practice: undefined, autoUpdate: false }
+  return { preferences, reviews, scrambles }
 }
 
 function check(condition: unknown): asserts condition {
@@ -44,7 +47,7 @@ function integer(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
 export async function validatePortable(value: unknown): Promise<Portable> {
   check(isObj(value) && isObj(value.preferences) && isObj(value.reviews) && isObj(value.scrambles))
   const p = value.preferences
-  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'bpm', 'seconds', 'average'].includes(k)))
+  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'community', 'extras', 'themePack', 'autoUpdate', 'bpm', 'seconds', 'average'].includes(k)))
   check(integer(p.bpm, 30, 240) && integer(p.seconds, 1, 3600) && integer(p.average, 3, 1000))
   check(isObj(p.layouts) && isObj(p.enabled) && Array.isArray(p.packs))
   for (const [key, layout] of Object.entries(p.layouts)) {
@@ -67,15 +70,22 @@ export async function validatePortable(value: unknown): Promise<Portable> {
     }
   }
   for (const [id, key] of Object.entries(value.scrambles)) check(/^solve-\d+$/.test(id) && typeof key === 'string')
-  if (p.packs.length) {
-    const { validatePack } = await import('./packMoves')
-    const ids = new Set()
-    for (const entry of p.packs) {
-      const pack = await validatePack(JSON.stringify(entry))
-      check(!ids.has(pack.id))
-      ids.add(pack.id)
+  const extras = p.extras ?? []
+  const community = p.community ?? []
+  check(Array.isArray(extras) && Array.isArray(community) && extras.length + p.packs.length <= 32)
+  const ids = new Set<string>()
+  const lessonIds = new Set<string>()
+  if (p.packs.length || extras.length) {
+    for (const list of [p.packs, extras]) for (const entry of list) {
+      const item = await validateExtension(JSON.stringify(entry))
+      check(('lessons' in item) === (list === p.packs) && !ids.has(item.id))
+      ids.add(item.id)
+      if ('lessons' in item) lessonIds.add(item.id)
     }
   }
+  check(community.length <= 32 && community.every(id => lessonIds.has(id)))
+  check(p.themePack === undefined || extras.some(item => item.id === p.themePack && item.kind === 'theme'))
+  check(p.autoUpdate === undefined || typeof p.autoUpdate === 'boolean')
   return value as unknown as Portable
 }
 
@@ -98,9 +108,15 @@ export function restorePortable(data: Portable, solves: Solve[]) {
     }
     const current = getWorkshop()
     const saved = data.preferences
-    const packs = new Map([...current.packs, ...saved.packs].map(pack => [pack.id, pack]))
+    const imported = new Set([...saved.packs, ...(saved.extras ?? [])].map(item => item.id))
+    const keep = (entry: { id: string }) => !imported.has(entry.id)
+    const packs = [...current.packs.filter(keep), ...saved.packs]
+    const extras = [...current.extras.filter(keep), ...(saved.extras ?? [])]
+    check(packs.length + extras.length <= 32)
+    const community = [...new Set([...current.community.filter(id => !imported.has(id)), ...(saved.community ?? [])])]
     replaceWorkshop({ ...current, ...saved, layouts: { ...current.layouts, ...saved.layouts },
-      enabled: { ...current.enabled, ...saved.enabled }, packs: [...packs.values()] })
+      enabled: { ...current.enabled, ...saved.enabled }, packs, extras, community, autoUpdate: current.autoUpdate,
+      practice: current.practice && keep(current.practice) ? current.practice : undefined })
   } catch (error) {
     for (const [key, raw] of previous) {
       if (raw === null) localStorage.removeItem(key)

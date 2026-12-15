@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { accentInk } from '../lib/extensions'
-import { fetchUpdate, updateStatus } from '../lib/catalogue'
 import { useSolving } from '../lib/solving'
 import { configure, getWorkshop, useWorkshop } from '../lib/workshop'
 import { toast } from '../lib/toast'
@@ -33,6 +32,8 @@ export function useExtensions() {
         const current = getWorkshop().packs.find(p => p.id === id)
         if (!current || signal.aborted) continue
         try {
+          const { fetchUpdate, updateStatus } = await import('../lib/catalogue')
+          signal.throwIfAborted()
           const next = await fetchUpdate(current, signal)
           const state = getWorkshop()
           if (signal.aborted || !state.autoUpdate || !state.community.includes(id) || !state.packs.includes(current)) continue

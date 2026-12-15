@@ -12,6 +12,15 @@ import { Dialog } from './Dialog'
 
 const Player = lazy(() => import('./LessonPlayer').then(m => ({ default: m.LessonPlayer })))
 
+const descriptions: Partial<Record<Tool, string>> = {
+  cross: 'Explore cross solutions for the current 3×3 or one-handed scramble.',
+  studio: 'Replay your latest solve or enter moves by hand. Browse algorithms and installed lessons.',
+  stream: 'Open a separate window for OBS Window Capture. It shows the clock on a green background.',
+  previous: 'Select one of your last 12 results to beat.',
+  competition: 'Start a round of three or five attempts. Timed attempts use inspection where the event allows it.',
+  metric: 'Choose a mean, average, median or success rate below the timer. Set the sample size under Custom average.',
+}
+
 export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
   const { session, latest } = useSessionData()
   const [choice, choose] = useState('')
@@ -52,7 +61,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
       {(Object.keys(tools) as Tool[]).map(key => {
         const field = key === 'beat' ? 'bpm' : key === 'race' ? 'seconds' : key === 'average' ? 'average' : null
         const [min, max] = key === 'beat' ? [30, 240] : key === 'race' ? [1, 3600] : [3, 1000]
-        return <div className="work-row" key={key}><span>{tools[key]}</span>
+        return <div className="work-row" key={key}><span>{tools[key]}{descriptions[key] && <small className="dim tool-description">{descriptions[key]}</small>}</span>
           {field && <label><input type="number" aria-label={tools[key]} min={min} max={max} defaultValue={p[field]} onBlur={e => {
             const n = Math.round(Math.max(min, Math.min(max, Number(e.target.value))))
             configure({ [field]: n })
