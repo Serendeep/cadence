@@ -1,3 +1,4 @@
+import type { Portable } from './portable'
 import { METHODS, type Method } from './cfop'
 import { DRILL_KINDS, type DrillKind, type InputSource, type Penalty, type Session, type Solve, type TimedMove } from './types'
 
@@ -13,6 +14,7 @@ export interface ImportedData {
   sessions: Omit<Session, 'id'>[]
   /** Solves keyed by index into `sessions` instead of a DB id */
   solves: (Omit<Solve, 'id' | 'sessionId'> & { sessionIndex: number })[]
+  portable?: unknown
   skipped: number
 }
 
@@ -90,13 +92,14 @@ const BACKUP_APP = 'better-cstimer'
 export interface Backup {
   app: typeof BACKUP_APP
   version: 1
+  portable?: Portable
   exported: number
   sessions: Session[]
   solves: Solve[]
 }
 
-export function makeBackup(sessions: Session[], solves: Solve[]): Backup {
-  return { app: BACKUP_APP, version: 1, exported: Date.now(), sessions, solves }
+export function makeBackup(sessions: Session[], solves: Solve[], portable?: Portable): Backup {
+  return { app: BACKUP_APP, version: 1, exported: Date.now(), sessions, solves, portable }
 }
 
 const SOURCES: readonly InputSource[] = ['keyboard', 'touch', 'stackmat', 'smartcube', 'gantimer', 'typing', 'import']
@@ -127,7 +130,7 @@ function parseBackup(json: unknown): ImportedData {
   if (!isObj(json) || json.app !== BACKUP_APP || !Array.isArray(json.sessions) || !Array.isArray(json.solves))
     throw new Error('This file is not a Cadence backup.')
   const index = new Map<number, number>()
-  const out: ImportedData = { sessions: [], solves: [], skipped: 0 }
+  const out: ImportedData = { sessions: [], solves: [], skipped: 0, portable: json.portable }
   for (const s of json.sessions) {
     if (!isObj(s) || !finite(s.id) || typeof s.name !== 'string') continue
     index.set(s.id, out.sessions.length)
@@ -177,7 +180,7 @@ export function toCstimer(sessions: Session[], solves: Solve[]): Record<string, 
   return out
 }
 
-const solveKey = (s: { date: number; time: number; scramble: string }) => `${s.date}|${s.time}|${s.scramble}`
+export const solveKey = (s: { date: number; time: number; scramble: string }) => `${s.date}|${s.time}|${s.scramble}`
 
 /** Drops solves already stored here (same finish time, time and scramble) and sessions left empty, so importing a file twice adds nothing. */
 export function withoutDuplicates(data: ImportedData, existing: readonly { date: number; time: number; scramble: string }[]): { data: ImportedData; duplicates: number } {
@@ -190,6 +193,7 @@ export function withoutDuplicates(data: ImportedData, existing: readonly { date:
       sessions: used.map((old, i) => ({ ...data.sessions[old], order: i })),
       solves: fresh.map((s) => ({ ...s, sessionIndex: index.get(s.sessionIndex)! })),
       skipped: data.skipped,
+      portable: data.portable,
     },
     duplicates: data.solves.length - fresh.length,
   }
