@@ -88,7 +88,7 @@ function phaseFindings(solves: readonly Solve[], method: Method): Finding[] {
     return [{
       kind: `phase-${i}` as FindingKind,
       title: `${METHOD_PHASES[method][i]} is ${sec(gain)} slower than at your best`,
-      detail: `${sec(m)} over your last ${PHASE_WINDOW} solves, against ${sec(then[i])} in your best stretch.`,
+      detail: `${sec(m)} over your last ${PHASE_WINDOW} finished ${method.toUpperCase()} solves with splits, against ${sec(then[i])} in the fastest earlier block of ${PHASE_WINDOW}.`,
       gain,
       metric: m,
       evidence: split.length,
@@ -110,7 +110,7 @@ function consistencyFinding(solves: readonly Solve[]): Finding[] {
   return [{
     kind: 'consistency',
     title: `Slow solves cost you ${sec(cost)} a solve`,
-    detail: `${blowups} of your last ${values.length} solves took over ${sec(cap)}, 20% above your median.`,
+    detail: `${blowups} of your last ${values.length} finishes took over ${sec(cap)}, 20% above your median.`,
     gain: cost,
     metric: cost,
     evidence: values.length,
@@ -168,7 +168,7 @@ function sittingFindings(solves: readonly Solve[]): Finding[] {
     out.push({
       kind: 'warmup',
       title: `Your first ${WARMUP_SOLVES} solves are ${sec(warm.excess)} slower`,
-      detail: `Compared with the rest of each sitting, over your last ${warm.count} sittings.`,
+      detail: `Compared with the rest of each sitting, over your last ${warm.count} sittings with at least ${MIN_WARMUP_SITTING} finishes.`,
       gain: warm.gain,
       metric: warm.excess,
       evidence: warm.count,

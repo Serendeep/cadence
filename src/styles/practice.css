@@ -1,0 +1,13 @@
+.practice {
+  display: grid;
+  gap: 12px;
+  margin-block: 16px 24px;
+  line-height: 1.5;
+}
+.practice p { margin: 0; max-width: 70ch; }
+.practice a { color: var(--acc); text-decoration: underline; text-underline-offset: 3px; }
+.practice table { max-width: 38rem; }
+.practice caption { text-align: left; color: var(--dim); }
+@media (max-width: 480px) {
+  .practice .stats-table :is(td, th) { white-space: normal; padding-inline: 3px; font-size: 12px; }
+}

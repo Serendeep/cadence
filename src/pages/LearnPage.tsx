@@ -60,7 +60,10 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
   }, [event, solve, packs, cube, retries])
   const [expanded, expand] = useState(false)
   const [selected, select] = useState(() => {
-    const pack = new URLSearchParams(location.hash.split('?')[1]).get('pack')
+    const query = new URLSearchParams(location.hash.split('?')[1])
+    const lesson = groups[0].items.find(l => l.id === query.get('lesson'))
+    if (lesson) return lesson.id
+    const pack = query.get('pack')
     return groups.flatMap(g => g.items).find(l => pack && l.id.startsWith(pack + '/'))?.id ?? groups[0].items[0].id
   })
   const [filter, setFilter] = useState('All')
