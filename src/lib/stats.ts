@@ -42,14 +42,25 @@ function lowerBound(a: readonly number[], v: number): number {
 export function rollingAverage(values: readonly number[], n: number): (number | null)[] {
   const trim = Math.ceil(n * 0.05)
   const window: number[] = []
+  let total = 0
   return values.map((v, i) => {
     window.splice(lowerBound(window, v), 0, v)
-    if (i >= n) window.splice(lowerBound(window, values[i - n]), 1)
+    if (v !== DNF) total += v
+    if (i >= n) {
+      const oldest = values[i - n]
+      window.splice(lowerBound(window, oldest), 1)
+      if (oldest !== DNF) total -= oldest
+    }
     if (i + 1 < n) return null
     // DNF is Infinity, so it sorts last: a kept DNF means more DNFs than the trim allows
     if (window[n - trim - 1] === DNF) return DNF
-    let sum = 0
-    for (let k = trim; k < n - trim; k++) sum += window[k]
+    // Subtract only the extremes instead of summing the middle 900 entries of every ao1000.
+    let sum = total
+    for (let k = 0; k < trim; k++) {
+      sum -= window[k]
+      const slow = window[n - 1 - k]
+      if (slow !== DNF) sum -= slow
+    }
     return sum / (n - 2 * trim)
   })
 }
@@ -61,7 +72,7 @@ export function best(values: readonly (number | null)[]): number | null {
 }
 
 export function worst(values: readonly number[]): number | null {
-  return values.length ? Math.max(...values) : null
+  return values.length ? values.reduce((a, b) => Math.max(a, b)) : null
 }
 
 /** Mean of finished solves only (DNFs excluded), like cstimer's session mean. */
@@ -96,8 +107,7 @@ export function sessionStats(values: readonly number[]): SessionStats {
   const bestAvg: Record<number, number | null> = {}
   for (const n of AVERAGE_SIZES) {
     current[n] = averageOf(values, n)
-    // shortcut: full rolling scan is O(N·n log n); skip ao1000 history above 20k solves
-    bestAvg[n] = values.length >= n && !(n === 1000 && values.length > 20000) ? best(rollingAverage(values, n)) : null
+    bestAvg[n] = values.length >= n ? best(rollingAverage(values, n)) : null
   }
   const finished = values.filter((v) => v !== DNF)
   return {
@@ -117,8 +127,8 @@ export function sessionStats(values: readonly number[]): SessionStats {
 export function histogram(values: readonly number[], bins = 16): { from: number; to: number; count: number }[] {
   const ok = values.filter((v) => v !== DNF)
   if (!ok.length) return []
-  const lo = Math.min(...ok)
-  const hi = Math.max(...ok)
+  const lo = best(ok)!
+  const hi = worst(ok)!
   const raw = Math.max((hi - lo) / bins, 10)
   const steps = [10, 20, 50, 100, 200, 250, 500, 1000, 2000, 5000, 10000, 30000, 60000]
   const width = steps.find((s) => s >= raw) ?? raw
@@ -146,20 +156,18 @@ function bestWithIndex(values: readonly (number | null)[]): { best: number | nul
   return { best: at == null ? null : values[at], at }
 }
 
-const rollingMean = (values: readonly number[], n: number) => values.map((_, i) => (i + 1 < n ? null : meanOf(values.slice(0, i + 1), n)))
+const rollingMean = (values: readonly number[], n: number) => values.map((_, i) => (i + 1 < n ? null : meanOf(values.slice(i + 1 - n, i + 1), n)))
 
 /** Single, mo3 and every aoN the history is long enough for: current value, best value and where the best was set. */
 export function averageRecords(values: readonly number[]): AverageRecord[] {
   const single = bestWithIndex(values.map((v) => (v === DNF ? null : v)))
   const rows: AverageRecord[] = [{ label: 'single', current: values.at(-1) ?? null, best: single.best, bestAt: single.at }]
   if (values.length >= 3) {
-    // shortcut: mo3 over the last 20k solves only, the slicing mean is O(n²) in memory churn beyond that
-    const tail = values.slice(-20000)
-    const m = bestWithIndex(rollingMean(tail, 3))
-    rows.push({ label: 'mo3', current: meanOf(values, 3), best: m.best, bestAt: m.at == null ? null : m.at + values.length - tail.length })
+    const m = bestWithIndex(rollingMean(values, 3))
+    rows.push({ label: 'mo3', current: meanOf(values, 3), best: m.best, bestAt: m.at })
   }
   for (const n of AVERAGE_SIZES) {
-    if (values.length < n || (n === 1000 && values.length > 20000)) continue
+    if (values.length < n) continue
     const r = bestWithIndex(rollingAverage(values, n))
     rows.push({ label: `ao${n}`, current: averageOf(values, n), best: r.best, bestAt: r.at })
   }
@@ -188,4 +196,28 @@ export function subX(values: readonly number[]): { under: number; count: number 
     const under = (start + i * step) * 1000
     return { under, count: ok.filter((v) => v < under).length }
   })
+}
+
+/** One chronological append. Only the newest window of each size can set a new record. */
+export function appendStats(previous: SessionStats, values: readonly number[]): SessionStats {
+  const value = values[values.length - 1]
+  const current: SessionStats['current'] = {}
+  const bestAvg: SessionStats['bestAvg'] = {}
+  for (const n of AVERAGE_SIZES) {
+    current[n] = averageOf(values, n)
+    bestAvg[n] = best([previous.bestAvg[n], current[n]])
+  }
+
+  const next = { ...previous, current, bestAvg, count: values.length, mo3: meanOf(values, 3) }
+  if (value === DNF) return { ...next, dnf: previous.dnf + 1 }
+
+  // Welford's update for the sample variance of finished solves.
+  const count = values.length - previous.dnf
+  const oldMean = previous.mean ?? 0
+  next.mean = oldMean + (value - oldMean) / count
+  const m2 = (previous.sd ?? 0) ** 2 * (count - 2) + (value - oldMean) * (value - next.mean)
+  next.sd = count > 1 ? Math.sqrt(Math.max(0, m2) / (count - 1)) : null
+  next.best = Math.min(previous.best ?? value, value)
+  next.worst = Math.max(previous.worst ?? value, value)
+  return next
 }

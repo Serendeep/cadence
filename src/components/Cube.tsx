@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { faceGrid, type CubeState, type Face } from '../lib/cube'
 import { twistyPuzzle } from '../lib/events'
 import { angleBetween, IDENTITY, slerp, type Quat } from '../lib/orientation'
@@ -10,7 +10,7 @@ const STICKER: Record<Face, string> = {
 const NET_POS: Record<Face, [number, number]> = { U: [0, 3], L: [3, 0], F: [3, 3], R: [3, 6], B: [3, 9], D: [6, 3] }
 
 /** Flat net of a 3x3 state, white top and green front. */
-export function CubeNet({ state, size = 12 }: { state: CubeState; size?: number }) {
+export const CubeNet = memo(function CubeNet({ state, size = 12 }: { state: CubeState; size?: number }) {
   const cells = useMemo(
     () =>
       (Object.keys(NET_POS) as Face[]).flatMap((f) => {
@@ -26,7 +26,7 @@ export function CubeNet({ state, size = 12 }: { state: CubeState; size?: number 
       ))}
     </div>
   )
-}
+})
 
 export interface TwistyHandle {
   addMove: (m: string) => void
@@ -40,7 +40,8 @@ interface TwistyProps {
   setup?: string
   alg?: string
   visualization?: '2D' | '3D'
-  controls?: boolean
+  controls?: boolean | 'lesson'
+  speed?: number
   onReady?: (h: TwistyHandle) => void
   label: string
 }
@@ -51,8 +52,15 @@ const ORIENTATION_SMOOTHING_MS = 60
 const SETTLED_RAD = 0.002
 
 /** cubing.js TwistyPlayer, loaded lazily (it pulls in three.js). */
-export function Twisty({ event, setup = '', alg = '', visualization = '2D', controls = false, onReady, label }: TwistyProps) {
+export function Twisty({ event, setup = '', alg = '', visualization = '2D', speed = 2.5, controls = false, onReady, label }: TwistyProps) {
   const host = useRef<HTMLDivElement>(null)
+  const playback = useRef<import('cubing/twisty').TwistyPlayer | null>(null)
+  const [playing, setPlaying] = useState(false)
+  const speedRef = useRef(speed)
+  useEffect(() => {
+    speedRef.current = speed
+    if (playback.current) playback.current.tempoScale = speed
+  }, [speed])
   const readyRef = useRef(onReady)
   useEffect(() => {
     readyRef.current = onReady
@@ -60,7 +68,8 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', cont
 
   useEffect(() => {
     let disposed = false
-    let el: HTMLElement | null = null
+    let el: import('cubing/twisty').TwistyPlayer | null = null
+    const onPlaying = (info: { playing: boolean }) => { if (!disposed) setPlaying(info.playing) }
     void import('cubing/twisty').then(({ TwistyPlayer }) => {
       if (disposed || !host.current) return
       const player = new TwistyPlayer({
@@ -68,13 +77,17 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', cont
         experimentalSetupAlg: setup,
         alg,
         visualization,
-        controlPanel: controls ? 'bottom-row' : 'none',
+        controlPanel: controls === true ? 'bottom-row' : 'none',
         background: 'none',
         hintFacelets: 'none',
         backView: 'none',
-        tempoScale: 2.5,
+        tempoScale: speedRef.current,
       })
       el = player
+      if (controls === 'lesson') {
+        playback.current = player
+        player.experimentalModel.playingInfo.addFreshListener(onPlaying)
+      }
       host.current.replaceChildren(player)
       // Readings arrive in uneven Bluetooth bursts with sensor noise; each frame the cube glides a time-scaled share
       // of the way to the newest reading, which hides both, and the loop stops once it has caught up
@@ -82,14 +95,14 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', cont
       let shown: Quat = IDENTITY
       let frame = 0
       let last = 0
-      const puzzle = player.experimentalCurrentThreeJSPuzzleObject()
+      let puzzle: ReturnType<typeof player.experimentalCurrentThreeJSPuzzleObject> | undefined
       const step = async (now: number) => {
         frame = 0
         if (!target || disposed) return
         const dt = last ? Math.min(now - last, 100) : 16
         last = now
         shown = slerp(shown, target, 1 - Math.exp(-dt / ORIENTATION_SMOOTHING_MS))
-        const [obj, vantages] = await Promise.all([puzzle, player.experimentalCurrentVantages()])
+        const [obj, vantages] = await Promise.all([puzzle ??= player.experimentalCurrentThreeJSPuzzleObject(), player.experimentalCurrentVantages()])
         obj.quaternion.set(shown.x, shown.y, shown.z, shown.w)
         for (const v of vantages) void v.render()
         if (angleBetween(shown, target) > SETTLED_RAD) frame = requestAnimationFrame((t) => void step(t))
@@ -109,9 +122,25 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', cont
     })
     return () => {
       disposed = true
+      if (controls === 'lesson') {
+        el?.experimentalModel.playingInfo.removeFreshListener(onPlaying)
+        el?.pause()
+        playback.current = null
+      }
       el?.remove()
     }
   }, [event, setup, alg, visualization, controls])
 
-  return <div ref={host} className="twisty-host" role="img" aria-label={label} />
+  const move = (direction: number) => playback.current?.controller.animationController.play({
+    direction, untilBoundary: 'move', autoSkipToOtherEndIfStartingAtBoundary: false,
+  })
+  return <>
+    <div ref={host} className="twisty-host" role="img" aria-label={label} />
+    {controls === 'lesson' && <div className="playback">
+      <button className="btn ghost" onClick={() => playback.current?.jumpToStart({ flash: false })}>Reset</button>
+      <button className="btn ghost iconbtn" aria-label="Previous move" onClick={() => move(-1)}>←</button>
+      <button className="btn" onClick={() => playback.current?.togglePlay()}>{playing ? 'Pause' : 'Play'}</button>
+      <button className="btn ghost iconbtn" aria-label="Next move" onClick={() => move(1)}>→</button>
+    </div>}
+  </>
 }

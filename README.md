@@ -6,6 +6,10 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 
 **Open it at [timer.serendeep.app](https://timer.serendeep.app)**, or get the desktop app from [Releases](https://github.com/Serendeep/cadence/releases/latest).
 
+[![Watch the 49-second Cadence tour covering the timer, solve history, Insights, Learn and extensions](docs/media/cadence-tour.png)](docs/media/cadence-tour.mp4)
+
+[Watch the tour](docs/media/cadence-tour.mp4) · 49 seconds · Original instrumental music and on-screen instructions
+
 ## What it does
 
 - **Focus timer.** Everything but the time fades while you solve. Hold space (or touch) until the time turns green, let go to start, press any key to stop.
@@ -14,9 +18,10 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 - **Your choice of input.** Keyboard and touch, a Stackmat through the audio jack, the GAN Smart Timer, or a Bluetooth smart cube (GAN Gen 2, 3 and 4, MoYu V10 AI / MoYu32, MoYu WeiLong AI, GiiKER, GoCube, QiYi, HeyKube).
 - **Smart cube lab.** A 3D cube follows your turns, and on cubes with a gyroscope, how you hold it. Cadence guides the scramble, times from your first turn until the cube is solved, splits the solve into CFOP or Roux phases, counts rotations and keeps every move for a 3D replay.
 - **Insights.** Averages from ao5 to ao1000, rolling progress, the spread of your times, daily trends, phase breakdowns and a PB timeline.
-- **Coach.** Optional. It finds what costs you the most time and sets up drills for it.
+- **Learn.** Follow a puzzle step by step, replay a scramble from your history and save cases for review. Insights suggests what to practise based on your solves.
+- **Layouts and extensions.** Choose what appears beside the clock for each puzzle. Add a metronome, a target time, custom averages, five-solve rounds or a lesson pack.
 - **Coming from csTimer?** Drop your csTimer export on the Settings page. Importing the same file again adds nothing, so you can keep topping up from newer exports.
-- **Sync, if you want it.** Sign in with a WCA account to keep everything the same across devices. Without signing in, nothing leaves your device.
+- **Sync, if you want it.** Sign in with a WCA account to sync solves, sessions and core settings. Lesson progress, packs, layouts and extension preferences stay on this device. Without signing in, nothing leaves your device.
 
 ## Install
 
@@ -48,7 +53,7 @@ Solves live in the browser's or the desktop app's own database. Nothing leaves t
 
 For people using Cadence:
 
-- [User guide](docs/user-guide.md): timing, sessions, Insights, Coach, import and export, sync.
+- [User guide](docs/user-guide.md) covers timing, sessions, Insights, Learn, extensions, import and export, and sync.
 - [Smart cubes and timers](docs/smart-cubes.md): connecting each device, the lab, rotations, fixing Bluetooth.
 
 For contributors:

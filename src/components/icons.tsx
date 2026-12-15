@@ -4,6 +4,7 @@ const base: SVGProps<SVGSVGElement> = {
   viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.6, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true,
 }
 
+export const BookIcon = () => <svg {...base}><path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14" /></svg>
 export const TimerIcon = () => <svg {...base}><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9 2h6" /></svg>
 export const ListIcon = () => <svg {...base}><path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01" /></svg>
 export const ChartIcon = () => <svg {...base}><path d="M3 3v18h18" /><path d="M7 15l4-4 3 3 5-6" /></svg>

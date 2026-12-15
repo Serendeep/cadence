@@ -167,7 +167,11 @@ export async function deleteSolve(id: number): Promise<void> {
   solveDeletedListeners.forEach((listener) => listener(id))
 }
 
-export const sessionSolves = (sessionId: number) => db.solves.where('[sessionId+date]').between([sessionId, Dexie.minKey], [sessionId, Dexie.maxKey]).toArray()
+const inDateOrder = (sessionId: number) =>
+  db.solves.where('[sessionId+date]').between([sessionId, Dexie.minKey], [sessionId, Dexie.maxKey])
+
+export const sessionSolves = (sessionId: number) => inDateOrder(sessionId).toArray()
+export const latestSolve = (sessionId: number) => inDateOrder(sessionId).last()
 
 /** The existing session an imported one adds to: same name and event, so a fresh csTimer export tops up what is here. */
 export const matchSession = (existing: readonly Session[], s: Pick<Session, 'name' | 'event'>) => existing.find((e) => e.name === s.name && e.event === s.event)

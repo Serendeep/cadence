@@ -8,6 +8,8 @@ import { clearAll, db, importData, matchSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
 import { makeBackup, parseImport, toCstimer, withoutDuplicates } from '../lib/importExport'
+import { clearWorkshop } from '../lib/workshop'
+import { Workshop } from '../components/Workshop'
 import { setSettings, useSettings, type CoachFocus, type ThemeName } from '../lib/settings'
 import { toast } from '../lib/toast'
 import { installApp, useCanInstall } from '../lib/pwa'
@@ -51,9 +53,10 @@ function ScrollHere({ when }: { when: boolean }) {
 
 const SECTIONS = [
   { id: 'account', label: 'Account', hint: 'Sign in and sync' },
-  { id: 'appearance', label: 'Appearance', hint: 'Theme' },
+  { id: 'appearance', label: 'Appearance', hint: 'Theme, motion, performance' },
   { id: 'timing', label: 'Timing', hint: 'Inspection, hold, method' },
-  { id: 'coach', label: 'Coach', hint: 'Findings and drills' },
+  { id: 'layout', label: 'Layout', hint: 'Timer widgets by puzzle' },
+  { id: 'extensions', label: 'Extensions', hint: 'Tools and lesson packs' },
   { id: 'devices', label: 'Devices', hint: 'Timers and smart cubes' },
   { id: 'data', label: 'Your data', hint: 'Import, export, delete' },
   { id: 'about', label: 'About', hint: "Version and what's new" },
@@ -186,6 +189,12 @@ export function SettingsPage() {
           )}
           {active === 'appearance' && (
             <>
+          <SettingsRow title="Reduce motion" desc="Minimise transitions and show updated numbers immediately. System preferences also apply.">
+            <Switch label="Reduce motion" checked={s.reducedMotion} onChange={(v) => setSettings({ reducedMotion: v })} />
+          </SettingsRow>
+          <SettingsRow title="Performance mode" desc="Reduce motion and refresh live times in tenths. Saved times retain full precision.">
+            <Switch label="Performance mode" checked={s.performanceMode} onChange={(v) => setSettings({ performanceMode: v })} />
+          </SettingsRow>
           <SettingsRow title="Theme" desc="System uses paper in light mode and graphite in dark.">
             <button type="button" className="swatch" aria-pressed={s.theme === 'system'} onClick={() => setSettings({ theme: 'system' })}>
               <span style={{ background: 'linear-gradient(90deg, #f2f1ee 50%, #141416 50%)', padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
@@ -276,13 +285,7 @@ export function SettingsPage() {
           </SettingsRow>
             </>
           )}
-          {active === 'coach' && (
-            <>
-          <SettingsRow title="Coach" desc="Finds what costs you the most time and suggests a drill. Sums up each sitting after a 10-minute break.">
-            <Switch label="Coach" checked={s.coach} onChange={(v) => setSettings({ coach: v })} />
-          </SettingsRow>
-            </>
-          )}
+          {(active === 'layout' || active === 'extensions') && <Workshop key={active} section={active} />}
           {active === 'devices' && (
             <>
           <SettingsRow
@@ -344,7 +347,7 @@ export function SettingsPage() {
             </SettingsRow>
           )}
 
-          <SettingsRow title="Delete everything" desc="Removes sessions and solves from this device and signs it out. Your synced copy stays.">
+          <SettingsRow title="Delete everything" desc="Removes sessions, solves, lesson progress, packs and layouts from this device and signs it out. Your synced copy stays.">
             <button type="button" className="btn danger" onClick={() => setConfirmClear(true)}>Delete all data</button>
           </SettingsRow>
 
@@ -373,7 +376,7 @@ export function SettingsPage() {
       <AnimatePresence>
         {confirmClear && (
           <Dialog title="Delete all sessions and solves?" onClose={() => setConfirmClear(false)}>
-            <p className="dim">This cannot be undone. Export a backup first if you might want them back.</p>
+            <p className="dim">This also clears local lesson progress, notes, packs and layouts. Solve backups do not include these. This cannot be undone.</p>
             <div className="row">
               <button type="button" className="btn" onClick={() => setConfirmClear(false)}>Keep my data</button>
               <button
@@ -382,7 +385,8 @@ export function SettingsPage() {
                 onClick={() => {
                   setConfirmClear(false)
                   void signOut().then(clearAll).then(() => {
-                    setSettings({ sessionId: null })
+                    clearWorkshop()
+                    setSettings({ sessionId: null, coachFocus: null, drill: null })
                     toast('All data deleted')
                   })
                 }}

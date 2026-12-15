@@ -341,7 +341,7 @@ export function lastSitting(solves: readonly Solve[], now: number, minSolves = 5
   return {
     count: group.length,
     mean: ok.length ? avg(ok) : null,
-    best: ok.length ? Math.min(...ok) : null,
+    best: ok.length ? ok.reduce((a, b) => Math.min(a, b)) : null,
     usual: before.length >= 12 ? avg(before) : null,
     end: last.date,
   }

@@ -16,10 +16,10 @@ import { effective, formatMs } from '../lib/time'
 import type { Solve, TimedMove } from '../lib/types'
 import { inspectionCaller, preloadCalls } from '../lib/voice'
 import { Twisty, type TwistyHandle } from '../components/Cube'
-import { CoachCard } from '../components/Coach'
 import { DrillBanner } from '../components/DrillBanner'
 import { PhaseBar } from '../components/Bits'
 import { LastSolveControls } from '../components/Results'
+import { TimerDigits } from '../components/TimerDigits'
 import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
 import type { TimerViewProps } from './timerTypes'
@@ -35,7 +35,7 @@ function cfopProgress(cube: CubeState): number {
   return best
 }
 
-export function LabView({ data, settings, drill, scramble, scrambleError, onNewScramble, onPrevious, save }: TimerViewProps) {
+export function LabView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save }: TimerViewProps) {
   const devices = useDevices()
   const [tracker, setTrackerState] = useState<Tracker | null>(null)
   const [now, setNow] = useState(0)
@@ -103,7 +103,7 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
       }
       // Keep the result visible while saving and reloading a large solve history.
       setCompleted({
-        previousId: data.solves.at(-1)?.id,
+        previousId: data.latest?.id,
         solve: {
           ...result,
           sessionId: data.session?.id ?? 0,
@@ -113,9 +113,9 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
           method,
         },
       })
-      save(result)
+      save(result, () => setCompleted(null))
     },
-    [save, data.solves, data.session, scramble, method],
+    [save, data.latest, data.session, scramble, method],
   )
 
   const onMove = useCallback(
@@ -180,7 +180,8 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
 
   useEffect(() => {
     if (tracker?.phase !== 'solving' && inspStart == null) return
-    let raf = 0
+    if (paused) return
+    let timer = 0
     const loop = () => {
       const t = trackerRef.current
       const insp = inspRef.current
@@ -191,11 +192,11 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
         setNow(elapsed)
         caller.current(voiceRef.current, insp, elapsed)
       }
-      raf = requestAnimationFrame(loop)
+      timer = window.setTimeout(loop, 100)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
-  }, [tracker?.phase, inspStart])
+    loop()
+    return () => clearTimeout(timer)
+  }, [tracker?.phase, inspStart, paused])
 
   const finishNow = () => {
     const t = trackerRef.current
@@ -220,12 +221,12 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
   const solving = tracker != null && solveOpen(tracker)
   const open = solving
   const moves = tracker?.moves ?? []
-  const savedLast = data.solves.at(-1)
+  const savedLast = data.latest
   const pending = completed && completed.solve.sessionId === data.session?.id && completed.previousId === savedLast?.id
   if (completed && !pending) setCompleted(null)
   const last = pending ? completed.solve : savedLast
   const display = solving
-    ? formatMs(now, settings.decimals)
+    ? paused ? formatMs(now, settings.decimals) : ''
     : inspStart != null
       ? inspectionLabel(now)
       : last
@@ -289,9 +290,8 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
         <div className="status">
           {paused ? 'Connection dropped. Finish the solve or discard it.' : solving ? `Solving · ${METHOD_PHASES[method][reached.length] ?? ''}` : tracker?.phase === 'armed' ? 'Scrambled. The timer starts on your first turn.' : null}
         </div>
-        <motion.div className="labtime" animate={{ scale: solving ? 1.03 : 1 }} transition={{ type: 'spring', stiffness: 260, damping: 26 }}>
-          {display}
-        </motion.div>
+        <TimerDigits className="labtime" display={display} settings={settings}
+          start={solving && !paused ? tracker.start : undefined} active={solving || inspStart != null} />
         <div className="live-stats">
           <div>tps<b>{tps ? tps.toFixed(2) : '—'}</b></div>
           <div>moves<b>{solving ? moves.length : last?.moves?.length ?? '—'}</b></div>
@@ -348,8 +348,7 @@ export function LabView({ data, settings, drill, scramble, scrambleError, onNewS
       {!solving && data.solves.length > 0 && (
         <div style={{ gridColumn: '1 / -1' }}>
           <ScrambleLine scramble={scramble} scrambleError={scrambleError} onNewScramble={onNewScramble} onPrevious={onPrevious} showText={tracker?.phase !== 'scrambling'} />
-          {settings.coach && !drill && !busy && <CoachCard solves={data.solves} event={data.session?.event ?? '333'} decimals={settings.decimals} />}
-          {savedLast && <LastSolveControls last={savedLast} stats={data.stats} />}
+          {savedLast && <LastSolveControls personalBest={personalBest} last={savedLast} stats={data.stats} />}
         </div>
       )}
     </div>

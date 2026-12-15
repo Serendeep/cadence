@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { updateSolve } from '../lib/db'
 import { removeSolveWithUndo } from '../lib/solveActions'
@@ -19,6 +20,8 @@ function Delta({ last, stats }: { last: Solve; stats: SessionStats }) {
   const v = solveValue(last)
   if (ref == null || ref === DNF || v === DNF) return null
   const diff = v - ref
+  // The comparison is displayed in hundredths. Avoid signed zero for smaller gaps.
+  if (Math.abs(diff) < 10) return null
   const name = stats.current[12] != null ? 'ao12' : 'ao5'
   return (
     <span className="delta num">
@@ -33,50 +36,60 @@ interface ResultsProps {
   decimals: 2 | 3
   /** Hide the per-solve controls, e.g. while the next solve is in progress */
   compact?: boolean
+  personalBest: boolean
 }
 
-export function Results({ solves, stats, decimals, compact }: ResultsProps) {
+export const Results = memo(function Results({ solves, stats, decimals, compact, personalBest }: ResultsProps) {
   const last = solves[solves.length - 1]
   return (
     <div className="results">
       <AnimatePresence mode="wait">
         {last?.splits && last.splits.length > 1 && (
-          <motion.div key={`ph${last.id}`} className="phasewrap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.35 }}>
+          <motion.div key={`ph${last.id}`} className="phasewrap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
             <PhaseBar splits={last.splits} method={last.method} />
           </motion.div>
         )}
       </AnimatePresence>
       <div className="statrow">
-        <div className="stat">ao5<b><AnimatedTime value={stats.current[5]} decimals={decimals} /></b></div>
-        <div className="stat">ao12<b><AnimatedTime value={stats.current[12]} decimals={decimals} /></b></div>
-        <div className="stat">best<b><AnimatedTime value={stats.best} decimals={decimals} /></b></div>
-        <div className="stat quiet">mean<b><AnimatedTime value={stats.mean} decimals={decimals} /></b></div>
+        {stats.current[5] != null && (
+          <div className="stat-pair">
+            <div className="stat">ao5<b><AnimatedTime value={stats.current[5]} decimals={decimals} /></b></div>
+            {stats.current[12] != null && <div className="stat">ao12<b><AnimatedTime value={stats.current[12]} decimals={decimals} /></b></div>}
+          </div>
+        )}
+        <div className="stat-pair">
+          <div className="stat">best<b><AnimatedTime value={stats.best} decimals={decimals} /></b></div>
+          <div className="stat quiet">mean<b><AnimatedTime value={stats.mean} decimals={decimals} /></b></div>
+        </div>
         <div className="stat quiet count">solves<b className="num">{stats.count}</b></div>
       </div>
-      {last && !compact && <LastSolveControls last={last} stats={stats} />}
+      {last && !compact && <LastSolveControls personalBest={personalBest} last={last} stats={stats} />}
     </div>
   )
-}
+})
 
 /** OK / +2 / DNF and delete for the last solve. */
-export function LastSolveControls({ last, stats }: { last: Solve; stats: SessionStats }) {
+export function LastSolveControls({ last, stats, personalBest }: { last: Solve; stats: SessionStats; personalBest: boolean }) {
   return (
-    <motion.div className="lastsolve" key={`ls${last.id}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
-      <Delta last={last} stats={stats} />
-      {PENALTIES.map((p) => (
-        <button
-          key={p.value}
-          type="button"
-          className="btn"
-          aria-pressed={last.penalty === p.value}
-          onClick={() => last.id != null && updateSolve(last.id, { penalty: p.value })}
-        >
-          {p.label}
-        </button>
-      ))}
+    <div className="lastsolve">
+      {personalBest ? <span className="delta pb-flash" role="status">Session best</span> : <Delta last={last} stats={stats} />}
+      <div className="penalties" role="group" aria-label="Penalty">
+        {PENALTIES.map((p) => (
+          <button
+            key={p.value}
+            type="button"
+            className="btn"
+            aria-pressed={last.penalty === p.value}
+            onClick={() => last.id != null && updateSolve(last.id, { penalty: p.value })}
+          >
+            {last.penalty === p.value && <motion.span aria-hidden className="penalty-active" layoutId="penalty-active" transition={{ duration: 0.14, ease: 'easeOut' }} />}
+            {p.label}
+          </button>
+        ))}
+      </div>
       <button type="button" className="btn ghost iconbtn" aria-label="Delete last solve" onClick={() => removeSolveWithUndo(last)}>
         <TrashIcon />
       </button>
-    </motion.div>
+    </div>
   )
 }

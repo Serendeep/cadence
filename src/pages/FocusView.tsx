@@ -1,4 +1,4 @@
-import { motion } from 'motion/react'
+import { TimerDigits } from '../components/TimerDigits'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
 import { useDevices } from '../lib/deviceStore'
@@ -7,21 +7,30 @@ import { scrambledState } from '../lib/smartSolve'
 import { isFocused, type TimerResult } from '../lib/timerMachine'
 import { effective, formatMs, parseTyped } from '../lib/time'
 import type { InputSource, Penalty } from '../lib/types'
-import { CoachCard } from '../components/Coach'
 import { DrillBanner } from '../components/DrillBanner'
 import { CubeNet, Twisty } from '../components/Cube'
 import { Results } from '../components/Results'
-import { TimerSides } from '../components/TimerSides'
+import { defaultLayout, useScreen, useWorkshop } from '../lib/workshop'
+import { TimerTools } from '../components/TimerTools'
+import { TimerSides, Trend } from '../components/TimerSides'
 import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
 import type { TimerViewProps } from './timerTypes'
 
-export function FocusView({ data, settings, drill, scramble, scrambleError, onNewScramble, onPrevious, save, onFocusChange }: TimerViewProps & { onFocusChange: (f: boolean) => void }) {
+export function FocusView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save, onFocusChange }: TimerViewProps & { onFocusChange: (f: boolean) => void }) {
   const devices = useDevices()
   const external = devices.external != null && (settings.input === 'stackmat' || settings.input === 'gantimer')
   const typing = settings.input === 'typing'
   const source: InputSource = external ? (devices.external!.kind === 'stackmat' ? 'stackmat' : 'gantimer') : 'keyboard'
-  const onFinish = useCallback((r: TimerResult) => save({ ...r, source }), [save, source])
+  const [pending, setPending] = useState<{ result: TimerResult; sessionId: number; previous?: number } | null>(null)
+  const last = data.latest
+  const sessionId = data.session?.id
+  const onFinish = useCallback((result: TimerResult) => {
+    if (sessionId == null || !scramble) return
+    const entry = { result, sessionId, previous: last?.id }
+    setPending(entry)
+    save({ ...result, source }, () => setPending((cur) => cur === entry ? null : cur))
+  }, [save, source, sessionId, scramble, last?.id])
   const engine = useTimerEngine(
     {
       inspection: settings.inspection && !isBlind(data.session?.event ?? '333'),
@@ -37,20 +46,19 @@ export function FocusView({ data, settings, drill, scramble, scrambleError, onNe
   useEffect(() => onFocusChange(focused), [focused, onFocusChange])
   useEffect(() => () => onFocusChange(false), [onFocusChange])
 
-  const last = data.solves[data.solves.length - 1]
+  // Keyup may precede the database notification by several frames.
+  const waiting = pending && pending.sessionId === sessionId && pending.previous === last?.id
+  if (pending && !waiting) setPending(null)
   const dec = settings.decimals
   const display = useMemo(() => {
     const inInspection = state.phase === 'inspecting' || ((state.phase === 'holding' || state.phase === 'ready') && state.inspStart != null)
     if (inInspection) return inspectionLabel(now)
     if (state.phase === 'holding' || state.phase === 'ready' || state.phase === 'armInspect') return formatMs(0, dec)
-    if (state.phase === 'running') {
-      if (settings.timerUpdate === 'hidden') return 'solve'
-      if (settings.timerUpdate === 'seconds') return String(Math.floor(now / 1000))
-      return formatMs(now, dec)
-    }
-    if (state.phase === 'stopped') return formatMs(effective(state.result.time, state.result.penalty), dec)
+    if (state.phase === 'running') return ''
+    const result = state.phase === 'stopped' ? state.result : waiting ? pending.result : null
+    if (result) return formatMs(effective(Math.round(result.time), result.penalty), dec)
     return last ? formatMs(effective(last.time, last.penalty), dec) : formatMs(0, dec)
-  }, [state, now, last, dec, settings.timerUpdate])
+  }, [state, now, last, dec, waiting, pending])
 
   const tone = signal ?? (state.phase === 'holding' ? 'hold' : state.phase === 'ready' ? 'ready' : state.phase === 'inspecting' && now > 12000 ? 'insp-warn' : '')
   const hint = (() => {
@@ -60,14 +68,18 @@ export function FocusView({ data, settings, drill, scramble, scrambleError, onNe
     if (external) return 'Timer connected. Put both hands on the pads.'
     if (settings.input === 'stackmat' || settings.input === 'gantimer') return 'Timer not connected. Choose the input again to reconnect.'
     if (settings.input === 'smartcube') return 'Cube not connected. Choose the input again to connect.'
-    return data.solves.length ? '' : 'Hold space, or touch and hold, then release to start'
+    return data.loading || data.solves.length ? '' : 'Hold Space or press and hold the timer. Release to start.'
   })()
 
   const ev = eventById(data.session?.event ?? '333')
-  const preview = useMemo(() => (scramble && ev.is3x3 ? scrambledState(scramble) : null), [scramble, ev.is3x3])
+  const screen = useScreen()
+  const prefs = useWorkshop()
+  const layout = prefs.layouts[ev.id + ':' + screen] ?? defaultLayout(screen)
+  const showPreview = layout.preview ?? settings.scramblePreview
+  const preview = useMemo(() => (showPreview && scramble && ev.is3x3 ? scrambledState(scramble) : null), [showPreview, scramble, ev.is3x3])
 
   return (
-    <div className="page timer-page" onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
+    <div className={'page timer-page' + (layout.averages ? '' : ' no-averages')} onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
       <div className="band top">
         <TimerConfigBar data={data} settings={settings} />
         {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
@@ -78,38 +90,41 @@ export function FocusView({ data, settings, drill, scramble, scrambleError, onNe
         {typing ? (
           <TypedEntry onSave={(r) => save({ ...r, source: 'typing' })} />
         ) : (
-        <motion.div
-          className={`bigtime ${tone}`}
-          animate={{ scale: state.phase === 'running' ? 1.06 : state.phase === 'ready' ? 0.98 : 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 26 }}
-          aria-live={state.phase === 'stopped' || state.phase === 'idle' ? 'polite' : 'off'}
-        >
-          {display}
-        </motion.div>
+          <TimerDigits
+            className={`bigtime clock ${tone} ${state.phase}`}
+            display={display}
+            settings={settings}
+            start={state.phase === 'running' ? state.start : undefined}
+            active={focused}
+          />
         )}
-        <div className="hint chrome">{hint}</div>
-        <TimerSides session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
+        {screen === 'wide' && (layout.recent > 0 || layout.averages || layout.trend) && <TimerSides layout={layout} session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />}
       </div>
 
       <div className="band bottom chrome">
-        {settings.coach && !drill && !last?.drill && (state.phase === 'idle' || state.phase === 'stopped') && <CoachCard solves={data.solves} event={ev.id} decimals={dec} />}
-        {data.solves.length > 0 ? (
-          <Results solves={data.solves} stats={data.stats} decimals={dec} />
+        {hint && <div className="hint">{hint}</div>}
+        {data.loading ? (
+          <div className="hint" role="status">Loading session…</div>
+        ) : data.solves.length > 0 ? (
+          <Results personalBest={personalBest} solves={data.solves} stats={data.stats} decimals={dec} />
         ) : (
           <div className="results firstrun">
-            New here?{' '}
             <a href="#/settings?import">Import from csTimer</a>
-            {' · '}
             <a href="#/settings?devices">Connect a timer or cube</a>
           </div>
         )}
+        <TimerTools values={data.values} event={ev.id} />
+        {screen === 'compact' && (layout.recent > 0 || layout.trend) && <div className={'compact-info' + (layout.swap ? ' reversed' : '')}>
+          {layout.recent > 0 && <div className="num">{data.values.slice(-layout.recent).reverse().map(v => formatMs(v, dec)).join('  ·  ')}</div>}
+          {layout.trend && <Trend values={data.values} />}
+        </div>}
         {!typing && <div className="keys">
           <kbd>space</kbd> start · <kbd>esc</kbd> cancel · any key stops
         </div>}
       </div>
 
-      {settings.scramblePreview && scramble && (
-        <div className="preview-corner chrome">
+      {showPreview && scramble && (
+        <div className={screen === 'wide' ? 'preview-corner chrome' : 'compact-preview chrome'}>
           {preview ? <CubeNet state={preview} size={10} /> : twistySupports(ev.id) && <Twisty event={ev.id} setup={scramble} label={`Scramble preview for ${ev.name}`} />}
         </div>
       )}

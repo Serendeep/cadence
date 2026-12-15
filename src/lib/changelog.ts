@@ -8,6 +8,17 @@ export interface Release {
 /** What each version changed, newest first, in words for people who solve rather than people who code. */
 export const CHANGELOG: Release[] = [
   {
+    version: '0.2.0',
+    date: '2026-12-15',
+    changes: [
+      'Learn has short lessons for all 16 events. Play moves one at a time, bookmark cases and practise a scramble from Solves without changing your averages.',
+      'Insights suggests practice based on your results. Your previous drill sessions are still available.',
+      'Choose a timer layout for each puzzle and screen size. Add a metronome, a target time, a custom average or five-solve rounds in Settings → Extensions.',
+      'Import and share plain-text lesson packs. Packs, notes, reviews and layout choices stay on this device.',
+      'The timer updates independently of the rest of the screen. Large session calculations run in the background.',
+    ],
+  },
+  {
     version: '0.1.7',
     date: '2026-11-13',
     changes: [

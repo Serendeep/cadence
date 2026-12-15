@@ -16,7 +16,7 @@ export interface EngineConfig extends TimerConfig {
 
 export interface Engine {
   state: TimerState
-  /** Solve time while running; inspection elapsed while inspecting */
+  /** Elapsed inspection time, updated only at visible changes */
   now: number
   /** Hold / ready colour reported by an external timer */
   signal: 'hold' | 'ready' | null
@@ -48,6 +48,7 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
   })
 
   const commit = useCallback((next: TimerState) => {
+    if (next.phase === 'inspecting' && inspStartOf(stateRef.current) == null) setNow(0)
     stateRef.current = next
     setState(next)
   }, [])
@@ -60,7 +61,6 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
     // a short buzz when the time turns green, so a thumb on a phone feels when to let go (no-op without a motor)
     if (next.phase === 'ready' && prev.phase === 'holding') navigator.vibrate?.(READY_BUZZ_MS)
     if (next.phase === 'stopped' && prev.phase === 'running') {
-      setNow(next.result.time)
       finishRef.current(next.result)
     }
   }, [commit])
@@ -115,27 +115,30 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
     }
   }, [cfg.enabled, dispatch])
 
-  // frame loop: hold timing, inspection countdown and voice, the running display
+  // The running display schedules itself. Only arming and inspection need ticks here.
   useEffect(() => {
     const p = state.phase
-    if (p !== 'holding' && p !== 'ready' && p !== 'running' && p !== 'inspecting') return
+    if (p !== 'holding' && inspStartOf(state) == null) return
+    let label = ''
     let raf = 0
     const loop = () => {
       const t = performance.now()
       const s = stateRef.current
       if (s.phase === 'holding') dispatch({ type: 'tick', at: t })
       const insp = inspStartOf(s)
-      if (s.phase === 'running') setNow(t - s.start)
-      else if (insp != null) {
+      if (insp != null) {
         const elapsed = t - insp
-        setNow(elapsed)
+        if (label !== inspectionLabel(elapsed)) {
+          label = inspectionLabel(elapsed)
+          setNow(elapsed)
+        }
         caller.current(cfgRef.current.voice, insp, elapsed)
       }
       raf = requestAnimationFrame(loop)
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [state.phase, dispatch])
+  }, [state, dispatch])
 
   // external timers report their own state; mirror it
   useEffect(() => {
@@ -155,7 +158,6 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
         armed = false
         const result: TimerResult = { time, penalty: s.phase === 'running' ? s.penalty : 'ok', splits: [time] }
         commit({ phase: 'stopped', result })
-        setNow(time)
         finishRef.current(result)
       } else if (status === 'idle' && s.phase === 'stopped') {
         commit(initialTimer)

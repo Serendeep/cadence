@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
-import { ChartIcon, CloseIcon, ListIcon, Mark, SettingsIcon, TimerIcon } from './components/icons'
+import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { BookIcon, ChartIcon, CloseIcon, ListIcon, Mark, SettingsIcon, TimerIcon } from './components/icons'
 import { answerMac, autoConnectCube, clearDeviceError, useDevices } from './lib/deviceStore'
 import type { MacRequest } from './lib/moyu'
 import { getSettings, useSettings, type ThemeName } from './lib/settings'
@@ -12,13 +12,17 @@ import { SolvesPage } from './pages/SolvesPage'
 import { TimerPage } from './pages/TimerPage'
 import { setSolving } from './lib/solving'
 import { useSync } from './lib/sync'
+import { SessionContext, useActiveSession } from './hooks/useSessionData'
 import { checkNotices } from './lib/notices'
 
-type Route = 'timer' | 'solves' | 'insights' | 'settings'
+const Learn = lazy(() => import('./pages/LearnPage'))
+
+type Route = 'learn' | 'timer' | 'solves' | 'insights' | 'settings'
 const ROUTES: { id: Route; label: string; icon: ReactNode }[] = [
   { id: 'timer', label: 'Timer', icon: <TimerIcon /> },
   { id: 'solves', label: 'Solves', icon: <ListIcon /> },
   { id: 'insights', label: 'Insights', icon: <ChartIcon /> },
+  { id: 'learn', label: 'Learn', icon: <BookIcon /> },
   { id: 'settings', label: 'Settings', icon: <SettingsIcon /> },
 ]
 
@@ -41,6 +45,11 @@ function useTheme(theme: ThemeName) {
 
 export default function App() {
   const settings = useSettings()
+  const session = useActiveSession()
+  const quiet = settings.reducedMotion || settings.performanceMode
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-quiet', quiet)
+  }, [quiet])
   const devices = useDevices()
   const sync = useSync()
   const [route, setRoute] = useState<Route>(readRoute)
@@ -72,37 +81,31 @@ export default function App() {
   const go = (r: Route) => location.assign(`#/${r}`)
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={quiet ? 'always' : 'user'}>
       <div className={`shell ${focused ? 'focused' : ''}`}>
         <nav className="rail chrome" aria-label="Main">
           <div className="mark"><Mark /></div>
           {ROUTES.map((r) => (
             <button key={r.id} type="button" className="navbtn" aria-current={route === r.id ? 'page' : undefined} aria-label={r.label} title={r.label} onClick={() => go(r.id)}>
-              {route === r.id && <motion.span layoutId="nav-pip" className="pip" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
+              {route === r.id && <motion.span aria-hidden className="nav-active" layoutId="nav-active" transition={{ duration: quiet ? 0 : 0.16, ease: 'easeOut' }} />}
               {r.icon}
               <span className="label">{r.label}</span>
               {r.id === 'timer' && (devices.cube || devices.external) && <span className="dot" aria-label="device connected" />}
               {r.id === 'settings' && sync.status === 'error' && <span className="dot warn" aria-label="sync is failing" />}
             </button>
           ))}
-          <div className="spacer" />
+
         </nav>
-        <main>
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={route}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.22, ease: [0.2, 0.8, 0.2, 1] }}
-              className="route"
-            >
+        <main key={route}>
+          <SessionContext value={session}>
+            <div className="route">
               {route === 'timer' && <TimerPage onFocusChange={onFocusChange} />}
               {route === 'solves' && <SolvesPage />}
               {route === 'insights' && <InsightsPage />}
+              {route === 'learn' && <Suspense fallback={<div className="page dim">Loading lessons…</div>}><Learn /></Suspense>}
               {route === 'settings' && <SettingsPage />}
-            </motion.div>
-          </AnimatePresence>
+            </div>
+          </SessionContext>
         </main>
       </div>
       <ToastHost />

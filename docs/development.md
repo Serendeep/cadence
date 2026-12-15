@@ -98,3 +98,12 @@ A new parser or protocol, or anything that touches sign-in or stored data, shoul
 - **Comments** explain why, in one line. The code says what.
 - **User-facing text** is plain and specific: say what happened and what to do next.
 - **User data** on the device is never deleted or rewritten without a way back: Undo, a backup, or a confirmation.
+
+## Timer benchmarks
+
+Run `npm run build` and then `npm run benchmark`. The benchmark starts a temporary Vite preview and launches headless Chromium in fresh browser contexts. Set `CHROMIUM` to the browser executable if it lives outside `/usr/bin/chromium`.
+
+- `npm run benchmark -- --compare` also runs a keyboard solve on the public csTimer site.
+- `npm run benchmark -- --large` seeds 100,000 synthetic solves in an isolated browser profile, measures the latest result and full history separately, and records five keyboard solves. It checks time from keydown to the clock DOM change, long tasks during solves and navigation to the first results table, progress chart and timer. It leaves your own sessions untouched.
+
+The clock benchmark takes the median of three 2.5-second samples in one running solve per mode. It reports display changes, main-thread task time and script time per second. Compare modes at the same display frequency. Browser scheduling, machine load and display refresh rate affect the numbers. DOM timings exclude physical keyboard latency, painting and display scanout.

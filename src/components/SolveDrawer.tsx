@@ -98,6 +98,7 @@ export function SolveDrawer({ solve, index, onClose, decimals, onNewer, onOlder 
 
         <h3 style={{ fontSize: 14, margin: '28px 0 6px' }}>Scramble</h3>
         <p className="mono" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{solve.scramble || '—'}</p>
+        {solve.scramble && <a className="btn" style={{ marginTop: 12 }} href={'#/learn?event=' + ev.id + '&solve=' + solve.id}>Practise this scramble</a>}
         {preview && <div style={{ marginTop: 12 }}><CubeNet state={preview} size={12} /></div>}
 
         {solve.moves && solve.moves.length > 0 && (

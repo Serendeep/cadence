@@ -6,6 +6,7 @@ import { eventById } from '../lib/events'
 import { drillScramble } from '../lib/drills'
 import { nextScramble } from '../lib/scramble'
 import { useSettings } from '../lib/settings'
+import { effective } from '../lib/time'
 import { toast } from '../lib/toast'
 import type { DrillKind } from '../lib/types'
 import { FocusView } from './FocusView'
@@ -59,8 +60,10 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
 
   const sessionId = data.session?.id
   const { method } = settings
+  const [record, setRecord] = useState<number>()
+  const best = data.stats.best
   const save = useCallback(
-    (r: TimerSaveInput) => {
+    (r: TimerSaveInput, onError?: () => void) => {
       const scr = scrambleRef.current
       if (sessionId == null || !scr) return
       void addSolve({
@@ -76,10 +79,15 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
         rotations: r.rotations?.length ? r.rotations : undefined,
         source: r.source,
         drill: scr.drill,
+      }).then((id) => {
+        if (!scr.drill && best != null && effective(Math.round(r.time), r.penalty) < best) setRecord(id)
+      }).catch(() => {
+        onError?.()
+        toast('Could not save this solve. Check available storage.')
       })
       load()
     },
-    [sessionId, load, method],
+    [sessionId, load, method, best],
   )
 
   const lab = devices.cube != null && eventById(event).is3x3
@@ -87,8 +95,17 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
     if (lab) onFocusChange(false)
   }, [lab, onFocusChange])
 
+  const latest = data.solves.at(-1)
+  const pb = record != null && latest?.id === record && effective(latest.time, latest.penalty) === best
+  useEffect(() => {
+    if (record == null) return
+    const timeout = setTimeout(() => setRecord(undefined), 2400)
+    return () => clearTimeout(timeout)
+  }, [record])
+
   const shared: TimerViewProps = {
-    data, settings, drill, scramble: scramble?.event === event && scramble.drill === drillKind ? scramble.text : null, scrambleError, onNewScramble: load, onPrevious: previous, save,
+    data, settings, drill, personalBest: pb, scrambleError, onNewScramble: load, onPrevious: previous, save,
+    scramble: scramble?.event === event && scramble.drill === drillKind ? scramble.text : null,
   }
   return lab ? <LabView {...shared} /> : <FocusView {...shared} onFocusChange={onFocusChange} />
 }
