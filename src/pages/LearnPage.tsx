@@ -5,6 +5,7 @@ import { formatSolve } from '../lib/time'
 import { LessonPlayer } from '../components/LessonPlayer'
 import { useSessionData } from '../hooks/useSessionData'
 import { eventById } from '../lib/events'
+import { solveGuides } from '../lib/solveGuides'
 import { curriculum } from '../lib/curriculum'
 import { lessonStep, resume } from '../lib/study'
 import { startingMoves } from '../lib/packMoves'
@@ -144,6 +145,12 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
       <a className="textbtn" href="#/settings/extensions">Add lesson packs</a>
     </aside>
     <div className="lesson">
+      {solveGuides[event] && <details className="solve-guide">
+        <summary>Solving guide · {eventById(event).name}</summary>
+        <ol>{solveGuides[event].map(({ title, instructions }, i) =>
+          <li key={i}><strong>{title}</strong><p>{instructions}</p></li>
+        )}</ol>
+      </details>}
       <div className="study-actions chapter">
         <span>{group.name} · Chapter {group.items.indexOf(item) + 1} of {group.items.length}</span>
         <button className="textbtn" onClick={() => setQuiz(!quiz)}>{quiz ? 'Back to lesson' : 'Recognition quiz'}</button>

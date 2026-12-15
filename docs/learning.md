@@ -2,7 +2,9 @@
 
 Choose a puzzle in Learn, then choose a goal. On a phone, open **Browse lessons** first. Each goal has an ordered list of chapters. The count beside a goal shows how many chapters you have completed.
 
-Start with a solved puzzle. Select **Setup** and follow the moves. Switch to **Algorithm** to play the solution. Use the arrow buttons to step one move at a time. **Result** shows the final position. A lesson pack can also show a position without a solution.
+Open **Solving guide** for a walkthrough of the selected event. The [references](solve-references.md) include Square-1 shape diagrams and longer demonstrations. The large blindfolded guides cover practice sequences and leave advanced parity cases to the references.
+
+For a chapter example, start with a solved puzzle. Select **Setup** and follow the moves. Switch to **Algorithm** to play the solution. Use the arrow buttons to step one move at a time. **Result** shows the final position. A lesson pack can also show a position without a solution.
 
 **Highlight pieces** dims or masks stickers outside the exercise on supported cube chapters. Turn it off to check the whole puzzle. Use **Show net** to see hidden faces. Square-1 and Clock use a flat view.
 
@@ -23,7 +25,7 @@ Start with a solved puzzle. Select **Setup** and follow the moves. Switch to **A
 | Clock | Follow linked hands, align the cross on each side and practise pin changes. |
 | 3x3 blindfolded | Trace stickers, break cycles and rehearse a corner commutator. |
 | 4x4 and 5x5 blindfolded | Memo centres and wings separately. Compare the two commutators one move at a time. |
-| Fewest moves | Test blocks and inverse starts. Write a solution, cancel adjacent turns and try a corner insertion. The counter counts face and wide turns. It does not check the solution. |
+| Fewest moves | Test blocks and inverse starts. Write a solution, cancel adjacent turns and try a corner insertion. The counter counts face and wide turns. Use the Timer editor to check the solution against a scramble. |
 
 These are worked positions. Match the angle and affected pieces before using a sequence on another scramble. The method paths cover selected cases. The separate 3x3 and one-handed libraries include all 57 OLL and 21 PLL cases.
 
