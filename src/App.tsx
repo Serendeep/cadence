@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
 import { BookIcon, ChartIcon, CloseIcon, ListIcon, Mark, SettingsIcon, TimerIcon } from './components/icons'
 import { answerMac, autoConnectCube, clearDeviceError, useDevices } from './lib/deviceStore'
 import type { MacRequest } from './lib/moyu'
@@ -30,6 +30,16 @@ const ROUTES: { id: Route; label: string; icon: ReactNode }[] = [
 const readRoute = (): Route => {
   const r = location.hash.replace('#/', '').split(/[/?]/)[0] as Route
   return ROUTES.some((x) => x.id === r) ? r : 'timer'
+}
+
+// After a pointer click, Space belongs to the timer again. Keyboard and
+// assistive clicks have detail 0 and keep the button focused.
+function releaseTimerButton(e: MouseEvent) {
+  if (!e.detail || !(e.target instanceof Element)) return
+  const button = e.target.closest('button')
+  if (button && button === document.activeElement && !button.closest('[role="dialog"], [role="menu"]')) {
+    button.blur()
+  }
 }
 
 function useTheme(theme: ThemeName) {
@@ -86,7 +96,8 @@ export default function App() {
         <nav className="rail chrome" aria-label="Main">
           <div className="mark"><Mark /></div>
           {ROUTES.map((r) => (
-            <button key={r.id} type="button" className="navbtn" aria-current={route === r.id ? 'page' : undefined} aria-label={r.label} title={r.label} onClick={() => go(r.id)}>
+            <button key={r.id} type="button" className="navbtn" aria-current={route === r.id ? 'page' : undefined} aria-label={r.label} title={r.label}
+              onClickCapture={r.id === 'timer' ? releaseTimerButton : undefined} onClick={() => go(r.id)}>
               {route === r.id && <motion.span aria-hidden className="nav-active" layoutId="nav-active" transition={{ duration: quiet ? 0 : 0.16, ease: 'easeOut' }} />}
               {r.icon}
               <span className="label">{r.label}</span>
@@ -96,7 +107,7 @@ export default function App() {
           ))}
 
         </nav>
-        <main key={route}>
+        <main key={route} onClickCapture={route === 'timer' ? releaseTimerButton : undefined}>
           <SessionContext value={session}>
             <div className="route">
               {route === 'timer' && <TimerPage onFocusChange={onFocusChange} />}
