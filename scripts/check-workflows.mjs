@@ -65,6 +65,15 @@ async function compactTimer() {
   await page.keyboard.up('Space')
   await page.keyboard.press('Escape')
 
+  await page.goto(url + 'learn?event=333&solve=1')
+  await button(page, 'Next step').click()
+  await page.getByText('Step 2 of 3').waitFor()
+  await page.goto(url + 'timer')
+  await page.waitForSelector('.lastsolve')
+  await page.goto(url + 'learn')
+  await page.getByText('Step 2 of 3').waitFor()
+  await page.getByText(/Previous scrambles · Chapter/).waitFor()
+
   await page.setViewportSize({ width: 768, height: 1024 })
   await page.goto(url + 'settings/timing')
   await page.waitForSelector('.setting .seg')
@@ -97,10 +106,51 @@ async function puzzles() {
   await button(page, 'Previous Clock move').click()
   await choose('3x3x3 Fewest Moves')
   await button(page, 'Start attempt').click()
+  await page.waitForSelector('.shell.focused')
+  assert.ok(await page.locator('.rail').evaluate(nav => nav.inert))
+  assert.equal(await page.locator('.scramble').evaluate(el => getComputedStyle(el).opacity), '1')
   const scramble = await page.locator('.scramble-text').getAttribute('aria-label')
   await page.locator('#solution').fill(new Alg(scramble).invert().toString())
   await button(page, 'Check and save').click()
   await page.getByText(/Last attempt/).waitFor()
+  await page.waitForSelector('.shell:not(.focused)')
+  await page.goto(url + 'settings/layout')
+  await page.getByText(/dedicated solution editor/).waitFor()
+  await page.getByLabel('Puzzle', { exact: true }).selectOption('333bf')
+  assert.equal(await page.getByLabel('Timer view').count(), 0)
+  await page.goto(url + 'learn?event=333fm')
+  const counter = page.getByPlaceholder("R U R' …")
+  await counter.fill("R2' x Uw")
+  await page.getByText(/2 face or wide turns/).waitFor()
+  await page.close()
+}
+
+async function lessonPack() {
+  const page = await profile(390)
+  const extensions = url + 'settings/extensions'
+  await page.goto(extensions)
+  const item = { id: 'keep-me', title: 'Personal lesson', event: '333', version: 1,
+    lessons: [{ id: 'one', title: 'Sample chapter', steps: ['Try it'] }] }
+  await page.locator('.workshop input[type=file][accept*="json"]').setInputFiles({
+    name: 'keep.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(item)),
+  })
+  await button(page, 'Install pack').click()
+  const row = page.locator('.extension-row').filter({ hasText: item.title })
+  await row.getByRole('switch').click()
+  await page.reload()
+  assert.equal(await row.getByRole('switch').getAttribute('aria-checked'), 'false')
+  await page.goto(url + 'learn?event=333&pack=keep-me')
+  assert.notEqual(await page.locator('.lesson-title h2').textContent(), 'Sample chapter')
+  await page.goto(extensions)
+  await row.getByRole('switch').click()
+  await row.getByRole('link').click()
+  await page.getByRole('heading', { name: 'Sample chapter' }).waitFor()
+  await page.goto(extensions)
+  await button(row, 'Remove').click()
+  await button(page, 'Keep').click()
+  await button(row, 'Remove').click()
+  await button(page.getByRole('dialog'), 'Remove').click()
+  await row.waitFor({ state: 'detached' })
   await page.close()
 }
 
@@ -113,6 +163,10 @@ async function restore() {
   await page.reload()
   await button(theme, 'Reset').waitFor()
   assert.equal(await page.evaluate(() => document.documentElement.style.getPropertyValue('--acc')), '#55d9ca')
+  await page.getByLabel('Puzzle', { exact: true }).selectOption('all')
+  await button(theme, 'Apply').waitFor()
+  await page.getByLabel('Puzzle', { exact: true }).selectOption('333')
+  await button(theme, 'Reset').waitFor()
   await page.goto(url + 'learn?event=333&lesson=pair')
   const guide = page.locator('.solve-guide summary')
   await guide.click()
@@ -139,8 +193,9 @@ async function restore() {
 try {
   await compactTimer()
   await puzzles()
+  await lessonPack()
   await restore()
-  console.log('Compact layout, puzzle timing and cross-device restore passed')
+  console.log('Compact layout, puzzle timing, lessons and cross-device restore passed')
 } finally {
   await browser.close()
   await server.close()

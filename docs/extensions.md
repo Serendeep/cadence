@@ -2,6 +2,10 @@
 
 Open **Settings → Extensions**. Choose **Install** beside a pack. Its row lists what Cadence will do with the data. Select an installed lesson title to open Learn. **Export** saves a JSON copy. **Remove** deletes the pack and clears its active settings. It keeps saved solves and lesson notes.
 
+Use the switch beside a lesson pack to hide it in Learn and Move studio and pause automatic updates for that pack. The switch applies to the puzzle named on the pack. Your notes and progress stay on the device.
+
+To apply a theme to one timing event, select that puzzle at the top of Extensions and choose **Apply**. **Reset** returns that puzzle to the global theme. Choose **All puzzles** to set the global theme. A puzzle-specific choice takes priority.
+
 The catalogue includes [seven community packs at revision 4a3d659](https://github.com/Serendeep/cadence-extensions/tree/4a3d6595704314eb0718af9ca2d01de213d97275), licensed under GPL version 3. Cadence bundles them so you can install them offline. New catalogue entries ship with app updates.
 
 ## Updates
@@ -30,4 +34,4 @@ Use [the octahedron example](../src/catalogue/examples/fto.json) to write a gene
 
 The [TypeScript SDK](../src/lib/extensions.ts) exports the JSON types and `validateExtension(raw)`. Await it with a JSON string. It returns a validated pack or throws an error. Use `permission(pack)` to read the access description. Run `npm test -- src/lib/extensions.test.ts` to check the examples and catalogue.
 
-Cadence stores installed data in `cadence:workshop:1`. The existing `packs` array holds lessons. The `community` array lists catalogue IDs eligible for updates. The `autoUpdate` flag defaults to false. The `extras` array holds theme and puzzle files. Optional `themePack` stores a theme ID. Optional `practice` holds a puzzle pack ID in `id` and the local numeric `sessionId`. Backups omit the active practice session reference. Select Practice again after restoring. The receiving device keeps its update preference.
+Cadence stores installed data in `cadence:workshop:1`. The existing `packs` array holds lessons. The `community` array lists catalogue IDs eligible for updates. The `autoUpdate` flag defaults to false. The `extras` array holds theme and puzzle files. Optional `themePack` stores the global theme ID. `themes` maps puzzle IDs to theme overrides and `hiddenPacks` stores disabled lesson pack IDs. Optional `practice` holds a puzzle pack ID in `id` and the local numeric `sessionId`. Backups omit the active practice session reference. Select Practice again after restoring. The receiving device keeps its update preference.

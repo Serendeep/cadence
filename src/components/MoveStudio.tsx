@@ -4,7 +4,7 @@ import { LessonPlayer } from './LessonPlayer'
 import { algorithms, exportSequence, recordedSequence, reconstruct, replayLesson, recognitionQuestion, type Question, type Reconstruction, type Sequence } from '../lib/moveStudio'
 import { startingMoves } from '../lib/packMoves'
 import { lessons, type Lesson } from '../lib/lessons'
-import { useWorkshop } from '../lib/workshop'
+import { useLessonPacks } from '../lib/workshop'
 import type { Solve } from '../lib/types'
 import './MoveStudio.css'
 
@@ -87,7 +87,7 @@ function download(event: string, record: Reconstruction) {
 }
 
 function Explorer({ event, load }: { event: string; load: (lesson: Lesson) => void }) {
-  const { packs } = useWorkshop()
+  const packs = useLessonPacks()
   const items = useMemo(() => algorithms(event, packs), [event, packs])
   const [query, search] = useState('')
   const [id, select] = useState('')

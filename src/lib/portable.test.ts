@@ -83,3 +83,52 @@ it('checks learning progress and personal algorithms before restoring them', asy
   review.variants = ['(R)999999']
   await expect(validatePortable(data)).rejects.toThrow()
 })
+
+it('round trips a Square-1 variant whose first slice needs the saved setup', async () => {
+  const item = { id: 'slice', title: 'Slice', setup: '(-1, 0)', alg: '(1, 0) (1, 0) /', steps: ['Slice'] }
+  const { checkVariant } = await import('./study')
+  await checkVariant('sq1', item, '(2, 0) /')
+  configure({ packs: [{ version: 2, id: 'shapes', event: 'sq1', title: 'Shapes', lessons: [item] }] })
+  stored.set('cadence:reviews:sq1', JSON.stringify({ 'shapes/slice': { variants: ['(2, 0) /'] } }))
+  const backup = await validatePortable(JSON.parse(JSON.stringify(snapshot([]))))
+  clearWorkshop()
+  restorePortable(backup, [])
+  expect(snapshot([]).reviews.sq1['shapes/slice'].variants).toEqual(['(2, 0) /'])
+})
+
+it('clears theme references when a restored lesson replaces a theme with the same ID', async () => {
+  configure({ packs: [interactiveExample] })
+  const backup = await validatePortable(JSON.parse(JSON.stringify(snapshot([]))))
+  clearWorkshop()
+  const id = interactiveExample.id
+  configure({ extras: [{ kind: 'theme', version: 1, title: 'Moon', id, base: 'graphite', accent: '#eeeeff' }], themePack: id })
+  restorePortable(backup, [])
+  expect(getWorkshop().themePack).toBeUndefined()
+  await expect(validatePortable(snapshot([]))).resolves.toBeDefined()
+})
+
+it('restores per-puzzle themes and hidden lessons and rejects dangling references', async () => {
+  configure({
+    packs: [interactiveExample], hiddenPacks: [interactiveExample.id], themes: { '333': 'night' },
+    extras: [{ kind: 'theme', version: 1, title: 'Night', id: 'night', base: 'graphite', accent: '#eeeeff' }],
+  })
+  const backup = await validatePortable(JSON.parse(JSON.stringify(snapshot([]))))
+  clearWorkshop()
+  restorePortable(backup, [])
+  expect(getWorkshop()).toMatchObject({ themes: { '333': 'night' }, hiddenPacks: [interactiveExample.id] })
+  backup.preferences.themes = { '333': 'gone' }
+  await expect(validatePortable(backup)).rejects.toThrow()
+})
+
+it('recovers valid local fields when individual preferences are malformed', async () => {
+  const { readWorkshop } = await import('./workshop')
+  stored.set('cadence:workshop:1', JSON.stringify({
+    extras: null, packs: [null], community: true, layouts: { '333:wide': presets.Minimal, '222:wide': {} },
+    enabled: { all: { beat: true, race: 'yes' } }, bpm: 105, autoUpdate: 'false',
+  }))
+  expect(readWorkshop()).toMatchObject({
+    extras: [], packs: [], community: [], layouts: { '333:wide': presets.Minimal },
+    enabled: { all: { beat: true } }, bpm: 105, autoUpdate: false,
+  })
+  expect(readWorkshop().layouts['222:wide']).toBeUndefined()
+})

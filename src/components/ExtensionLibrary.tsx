@@ -6,6 +6,7 @@ import { createSession, db } from '../lib/db'
 import { setSettings } from '../lib/settings'
 import { download, install, learnLink, remove } from '../lib/installation'
 import type { Pack } from '../lib/lessons'
+import { RemoveButton } from './RemoveButton'
 import { Switch } from './Bits'
 import octahedron from '../catalogue/examples/fto.json?raw'
 import redi from '../catalogue/examples/redi_cube.json?raw'
@@ -24,13 +25,23 @@ async function practice(pack: PuzzlePack) {
   location.assign('#/timer')
 }
 
-export function ExtensionLibrary() {
+export function ExtensionLibrary({ event }: { event: string }) {
   const p = useWorkshop()
+  const selectedTheme = event === 'all' ? p.themePack : p.themes?.[event]
+  function toggleTheme(id: string) {
+    const next = selectedTheme === id ? undefined : id
+    if (event === 'all') return configure({ themePack: next })
+    const themes = { ...p.themes }
+    if (next) themes[event] = next
+    else delete themes[event]
+    configure({ themes })
+  }
   const [busy, setBusy] = useState('')
   const [message, report] = useState('')
   const [review, setReview] = useState<{ current: Pack; next: Pack }>()
   const request = useRef<AbortController | null>(null)
   useEffect(() => () => request.current?.abort(), [])
+  const uninstall = (item: Extension) => { remove(item); setReview(undefined); report('') }
   const installed = [...p.packs, ...p.extras]
   const run = async (id: string, action: (signal: AbortSignal) => Promise<void>) => {
     const controller = new AbortController()
@@ -60,10 +71,13 @@ export function ExtensionLibrary() {
   return <section className="extensions">
     <h3>Installed</h3>
     <p className="dim">Packs stay on this device. They cannot run code, read solves or contact other sites.</p>
+    {p.packs.length > 0 && <p className="dim">Switch off a lesson pack to hide it in Learn and Move studio. Your notes stay saved.</p>}
     {!installed.length && <p className="dim">No packs installed.</p>}
     {installed.map(item => <div className="extension-row" key={item.id}>
-      <span>{'lessons' in item ? <a href={learnLink(item)}>{item.title}</a> : item.title}
+      <span>{'lessons' in item && !p.hiddenPacks?.includes(item.id) ? <a href={learnLink(item)}>{item.title}</a> : item.title}
         <small>{permission(item)}</small></span>
+      {'lessons' in item && <Switch label={'Show ' + item.title + ' in Learn'} checked={!p.hiddenPacks?.includes(item.id)}
+        onChange={show => configure({ hiddenPacks: show ? p.hiddenPacks?.filter(id => id !== item.id) : [...(p.hiddenPacks ?? []), item.id] })} />}
       {'lessons' in item && p.community.includes(item.id) && <button className="textbtn" disabled={!!busy}
         onClick={() => void run(item.id, async signal => {
           setReview(undefined)
@@ -74,11 +88,13 @@ export function ExtensionLibrary() {
           else replace(item, next)
         })}>{busy === item.id ? 'Checking…' : 'Check for updates'}</button>}
       {'kind' in item && item.kind === 'theme' && <button className="textbtn" onClick={() =>
-        configure({ themePack: p.themePack === item.id ? undefined : item.id })}>{p.themePack === item.id ? 'Reset' : 'Apply'}</button>}
+        toggleTheme(item.id)}>{selectedTheme === item.id ? 'Reset' : 'Apply'}</button>}
       {'kind' in item && item.kind === 'puzzle' && <button className="textbtn" disabled={!!busy} onClick={() =>
         void run(item.id, () => practice(item))}>Practice</button>}
       <button className="textbtn" onClick={() => download(item)}>Export</button>
-      <button className="textbtn" disabled={!!busy} onClick={() => { remove(item); setReview(undefined); report('') }}>Remove</button>
+      {p.community.includes(item.id) || examples.some(e => JSON.stringify(e.pack) === JSON.stringify(item))
+        ? <button className="textbtn" disabled={!!busy} onClick={() => uninstall(item)}>Remove</button>
+        : <RemoveButton title={`Remove “${item.title}” from this device?`} disabled={!!busy} remove={() => uninstall(item)} />}
     </div>)}
     {review && <div className="extension-row">
       <span>{review.next.title} requests a change<small>Current access · {permission(review.current)}</small>

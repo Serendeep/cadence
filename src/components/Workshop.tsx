@@ -71,7 +71,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
         </div>
       })}
       {event !== 'all' && <button className="textbtn" onClick={() => configure({ enabled: { ...p.enabled, [event]: {} } })}>Use all-puzzle defaults</button>}
-      <ExtensionLibrary />
+      <ExtensionLibrary event={event} />
       <h3>Import or create a pack</h3>
       <p className="dim">Choose a JSON file to review its access. Imported packs never update automatically.</p>
       <div className="study-actions">

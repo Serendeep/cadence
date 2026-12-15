@@ -1,3 +1,4 @@
+import { useSessionData } from '../hooks/useSessionData'
 import { snapshot, restorePortable, validatePortable } from '../lib/portable'
 import { AccountSettings } from '../components/AccountSettings'
 import { ImportDialog, type ImportPreview } from '../components/ImportDialog'
@@ -88,7 +89,14 @@ function useSection(): SectionId | null {
 
 export function SettingsPage() {
   const s = useSettings()
-  const { themePack } = useWorkshop()
+  const { session } = useSessionData()
+  const preferences = useWorkshop()
+  const themePack = preferences.themes?.[session?.event ?? ''] ?? preferences.themePack
+  const clearPackTheme = () => {
+    const themes = { ...preferences.themes }
+    if (session) delete themes[session.event]
+    configure({ themePack: undefined, themes })
+  }
   const section = useSection()
   const active: SectionId = section ?? 'account'
   const heading = useRef<HTMLHeadingElement>(null)
@@ -222,7 +230,7 @@ export function SettingsPage() {
             <Switch label="Performance mode" checked={s.performanceMode} onChange={(v) => setSettings({ performanceMode: v })} />
           </SettingsRow>
           <SettingsRow title="Theme" desc="System uses paper in light mode and graphite in dark.">
-            <button type="button" className="swatch" aria-pressed={!themePack && s.theme === 'system'} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: 'system' }) }}>
+            <button type="button" className="swatch" aria-pressed={!themePack && s.theme === 'system'} onClick={() => { clearPackTheme(); setSettings({ theme: 'system' }) }}>
               <span style={{ background: 'linear-gradient(90deg, #f2f1ee 50%, #141416 50%)', padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                 <em className="split-sample">12.84</em>
               </span>
@@ -231,7 +239,7 @@ export function SettingsPage() {
             {(Object.keys(THEME_SWATCH) as (keyof typeof THEME_SWATCH)[]).map((t) => {
               const [bg, fg, acc] = THEME_SWATCH[t]
               return (
-                <button key={t} type="button" className="swatch" aria-pressed={!themePack && s.theme === t} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: t }) }}>
+                <button key={t} type="button" className="swatch" aria-pressed={!themePack && s.theme === t} onClick={() => { clearPackTheme(); setSettings({ theme: t }) }}>
                   <span style={{ background: bg, color: fg, padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                     12.84
                     <i style={{ background: acc }} />
@@ -403,7 +411,7 @@ export function SettingsPage() {
       <AnimatePresence>
         {confirmClear && (
           <Dialog title="Delete all sessions and solves?" onClose={() => setConfirmClear(false)}>
-            <p className="dim">This also clears local lesson progress, notes, packs and layouts. Solve backups do not include these. This cannot be undone.</p>
+            <p className="dim">This also clears local lesson progress, notes, packs and layouts. To keep them, download a Cadence backup before deleting. This cannot be undone.</p>
             <div className="row">
               <button type="button" className="btn" onClick={() => setConfirmClear(false)}>Keep my data</button>
               <button
