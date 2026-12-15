@@ -206,6 +206,10 @@ A Cadence backup file imports the same way.
 
 Settings > Your data > Export saves either a full Cadence backup (`.json`) or a file in csTimer's format, so your solves can go back to csTimer.
 
+A Cadence backup includes sessions, solves, layouts, extension settings, lesson packs, bookmarks, notes and review schedules. Keep the file private. The csTimer export contains solve history.
+
+Open **Settings > Your data** and choose the backup file. Cadence skips duplicate solves. Select **Restore layouts** in the preview to restore preferences and learning data too. Matching entries in the backup replace the local ones. Other packs and notes stay on the device. You can restore preferences even when every solve is already present. Earlier backups still import solve history.
+
 The desktop app also backs up on its own. Once a day while it runs, it saves `cadence-backup-YYYY-MM-DD.json` to a `backups` folder inside its data folder. It keeps the newest seven. Settings > Your data > Automatic backups > Open folder shows them, and any of them imports like an exported backup.
 
 In a browser, Cadence asks for persistent storage so the browser is less likely to clear your solves. Signing in to sync or installing the app is still the safer way to keep them.

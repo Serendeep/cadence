@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSessionData } from '../hooks/useSessionData'
 import { addSolve } from '../lib/db'
 import { useDevices } from '../lib/deviceStore'
-import { eventById } from '../lib/events'
+import { FewestMoves } from '../components/FewestMoves'
+import { eventById, isBlind } from '../lib/events'
 import { drillScramble } from '../lib/drills'
 import { useWorkshop } from '../lib/workshop'
 import { nextScramble } from '../lib/scramble'
@@ -80,22 +81,24 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
         date: Date.now(),
         splits: r.splits && r.splits.length > 1 ? r.splits.map(Math.round) : undefined,
         method: r.splits?.length === 4 ? method : undefined,
+        solution: r.solution,
         moves: r.moves,
         rotations: r.rotations?.length ? r.rotations : undefined,
         source: r.source,
         drill: scr.drill,
       }).then((id) => {
-        if (!scr.drill && best != null && effective(Math.round(r.time), r.penalty) < best) setRecord(id)
+        if (r.solution) { setScramble(null); load() }
+        if (!r.solution && !scr.drill && best != null && effective(Math.round(r.time), r.penalty) < best) setRecord(id)
       }).catch(() => {
         onError?.()
         toast('Could not save this solve. Check available storage.')
       })
-      load()
+      if (!r.solution) load()
     },
     [sessionId, load, method, best],
   )
 
-  const lab = devices.cube != null && eventById(event).is3x3
+  const lab = devices.cube != null && eventById(event).is3x3 && !isBlind(event) && event !== '333fm'
   useEffect(() => {
     if (lab) onFocusChange(false)
   }, [lab, onFocusChange])
@@ -112,5 +115,6 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
     data, settings, drill, personalBest: pb, scrambleError, onNewScramble: load, onPrevious: previous, save,
     scramble: scramble?.event === event && scramble.drill === drillKind ? scramble.text : null,
   }
-  return lab ? <LabView {...shared} /> : <FocusView {...shared} onFocusChange={onFocusChange} />
+  if (event === '333fm') return <FewestMoves key={sessionId + event + scramble?.text} {...shared} />
+  return lab ? <LabView {...shared} /> : <FocusView key={event} {...shared} onFocusChange={onFocusChange} />
 }

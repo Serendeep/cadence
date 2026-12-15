@@ -1,3 +1,4 @@
+import { snapshot, restorePortable, validatePortable } from '../lib/portable'
 import { AccountSettings } from '../components/AccountSettings'
 import { ImportDialog, type ImportPreview } from '../components/ImportDialog'
 import { SettingsRow } from '../components/SettingsRow'
@@ -112,7 +113,8 @@ export function SettingsPage() {
       const parsed = parseImport(await f.text())
       const [solves, sessions] = await Promise.all([db.solves.toArray(), db.sessions.toArray()])
       const fresh = withoutDuplicates(parsed, solves)
-      setPreview({ file: f.name, ...fresh, merges: fresh.data.sessions.map((s) => matchSession(sessions, s) != null) })
+      const portable = parsed.portable === undefined ? undefined : await validatePortable(parsed.portable).catch(() => undefined)
+      setPreview({ portable, invalidPreferences: parsed.portable !== undefined && !portable, file: f.name, ...fresh, merges: fresh.data.sessions.map((s) => matchSession(sessions, s) != null) })
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Import failed.')
     } finally {
@@ -121,20 +123,41 @@ export function SettingsPage() {
     }
   }
 
-  const confirmImport = async (p: ImportPreview) => {
+  const confirmImport = async (p: ImportPreview, restore: boolean) => {
     setPreview(null)
-    const ids = await importData(p.data)
-    // open the biggest imported session, so the solves are on screen straight away
-    const counts = p.data.sessions.map((_, i) => p.data.solves.filter((s) => s.sessionIndex === i).length)
-    const biggest = ids[counts.indexOf(Math.max(...counts))]
-    if (biggest != null) setSettings({ sessionId: biggest })
-    toast(`Imported ${p.data.solves.length.toLocaleString()} solves`, { label: 'View solves', run: () => location.assign('#/solves') })
+    setBusy(true)
+    try {
+      if (p.data.solves.length) {
+        const ids = await importData(p.data)
+        const counts = ids.map(() => 0)
+        for (const solve of p.data.solves) counts[solve.sessionIndex]++
+        const biggest = ids[counts.indexOf(Math.max(...counts))]
+        if (biggest != null) setSettings({ sessionId: biggest })
+      }
+      if (restore && p.portable) {
+        try {
+          const solves = Object.keys(p.portable.scrambles).length ? await db.solves.toArray() : []
+          restorePortable(p.portable, solves)
+        } catch {
+          toast('Could not save preferences. Check device storage. Imported solves are safe.')
+          return
+        }
+      }
+      if (!p.data.solves.length) toast('Preferences and learning progress restored')
+      else toast(`Imported ${p.data.solves.length.toLocaleString()} solves`, { label: 'View solves', run: () => location.assign('#/solves') })
+    } catch {
+      toast('Could not import solves. Check device storage and try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const exportAll = async (format: 'backup' | 'cstimer') => {
     const [sessions, solves] = await Promise.all([db.sessions.orderBy('order').toArray(), db.solves.orderBy('date').toArray()])
-    if (format === 'backup') download(`cadence-backup-${stamp()}.json`, makeBackup(sessions, solves))
-    else download(`cstimer-export-${stamp()}.txt`, toCstimer(sessions, solves))
+    if (format === 'backup') {
+      try { download(`cadence-backup-${stamp()}.json`, makeBackup(sessions, solves, snapshot(solves))) }
+      catch { toast('Could not create a backup. Check access to device storage.') }
+    } else download(`cstimer-export-${stamp()}.txt`, toCstimer(sessions, solves))
   }
 
   const cube = (kind: CubeKind) => {
@@ -330,7 +353,7 @@ export function SettingsPage() {
           )}
           {active === 'data' && (
             <>
-          <SettingsRow id="import" title="Import from csTimer" desc="A csTimer export or a Cadence backup. Drop it here or pick the file. You see a preview first, and solves you already have are skipped.">
+          <SettingsRow id="import" title="Import solves or restore a backup" desc="A csTimer export or a Cadence backup. Drop it here or pick the file. You see a preview first, and solves you already have are skipped.">
             <ScrollHere when={location.hash.endsWith('?import')} />
             <input ref={file} type="file" accept=".json,.txt,application/json,text/plain" className="visually-hidden" id="import-file" onChange={(e) => e.target.files?.[0] && void onImport(e.target.files[0])} />
             <button type="button" className="btn primary" disabled={busy} onClick={() => file.current?.click()}>
@@ -338,7 +361,7 @@ export function SettingsPage() {
             </button>
           </SettingsRow>
 
-          <SettingsRow title="Export" desc="A Cadence backup, or a file for csTimer.">
+          <SettingsRow title="Export" desc="Cadence backups include solves, layouts, extension settings, packs and private lesson notes. The csTimer file contains solve history.">
             <button type="button" className="btn" onClick={() => void exportAll('backup')}>Backup (.json)</button>
             <button type="button" className="btn" onClick={() => void exportAll('cstimer')}>csTimer format</button>
           </SettingsRow>
@@ -373,7 +396,7 @@ export function SettingsPage() {
       </div>
 
       <AnimatePresence>
-        {preview && <ImportDialog preview={preview} onCancel={() => setPreview(null)} onConfirm={() => void confirmImport(preview)} />}
+        {preview && <ImportDialog preview={preview} onCancel={() => setPreview(null)} onConfirm={restore => void confirmImport(preview, restore)} />}
       </AnimatePresence>
 
       <AnimatePresence>

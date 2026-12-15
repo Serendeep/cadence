@@ -1,0 +1,111 @@
+import { validateLayout } from './layouts'
+import { EVENTS } from './events'
+import { isObj, solveKey } from './importExport'
+import type { Solve } from './types'
+import { getWorkshop, replaceWorkshop, tools, type Preferences, type Review } from './workshop'
+
+type Reviews = Record<string, Record<string, Review>>
+export interface Portable {
+  preferences: Preferences
+  reviews: Reviews
+  // Local database IDs change on import. Match saved scrambles like duplicate solves.
+  scrambles: Record<string, string>
+}
+
+const events = new Set(EVENTS.map(e => e.id))
+const reviewKey = (event: string) => 'cadence:reviews:' + event
+
+export function snapshot(solves: Solve[]): Portable {
+  const reviews: Reviews = {}
+  const scrambles: Record<string, string> = {}
+  const wanted = new Set<string>()
+  for (const event of events) {
+    const raw = localStorage.getItem(reviewKey(event))
+    if (!raw) continue
+    const entries = JSON.parse(raw)
+    reviews[event] = entries
+    for (const id of Object.keys(entries)) if (/^solve-\d+$/.test(id)) wanted.add(id)
+  }
+  if (wanted.size) for (const solve of solves) {
+    const id = 'solve-' + solve.id
+    if (wanted.has(id)) scrambles[id] = solveKey(solve)
+  }
+  return { preferences: getWorkshop(), reviews, scrambles }
+}
+
+function check(condition: unknown): asserts condition {
+  if (!condition) throw Error('Invalid layout, extension or study data.')
+}
+
+function integer(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
+  return typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max
+}
+
+export async function validatePortable(value: unknown): Promise<Portable> {
+  check(isObj(value) && isObj(value.preferences) && isObj(value.reviews) && isObj(value.scrambles))
+  const p = value.preferences
+  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'bpm', 'seconds', 'average'].includes(k)))
+  check(integer(p.bpm, 30, 240) && integer(p.seconds, 1, 3600) && integer(p.average, 3, 1000))
+  check(isObj(p.layouts) && isObj(p.enabled) && Array.isArray(p.packs))
+  for (const [key, layout] of Object.entries(p.layouts)) {
+    const [event, screen, variant, extra] = key.split(':')
+    check(events.has(event) && ['wide', 'compact'].includes(screen) && extra === undefined &&
+      (variant === undefined || variant === 'smart'))
+    validateLayout(layout)
+  }
+  for (const [event, flags] of Object.entries(p.enabled)) {
+    check((event === 'all' || events.has(event)) && isObj(flags))
+    for (const [tool, enabled] of Object.entries(flags)) check(Object.hasOwn(tools, tool) && typeof enabled === 'boolean')
+  }
+  for (const [event, entries] of Object.entries(value.reviews)) {
+    check(events.has(event) && isObj(entries))
+    for (const [id, r] of Object.entries(entries)) {
+      check(id.length <= 160 && !Object.hasOwn(Object.prototype, id) && isObj(r))
+      check(r.note === undefined || (typeof r.note === 'string' && r.note.length <= 2000))
+      check(r.saved === undefined || typeof r.saved === 'boolean')
+      for (const n of [r.streak, r.tries, r.due]) check(n === undefined || integer(n, 0))
+    }
+  }
+  for (const [id, key] of Object.entries(value.scrambles)) check(/^solve-\d+$/.test(id) && typeof key === 'string')
+  if (p.packs.length) {
+    const { validatePack } = await import('./packMoves')
+    const ids = new Set()
+    for (const entry of p.packs) {
+      const pack = await validatePack(JSON.stringify(entry))
+      check(!ids.has(pack.id))
+      ids.add(pack.id)
+    }
+  }
+  return value as unknown as Portable
+}
+
+export function restorePortable(data: Portable, solves: Solve[]) {
+  const ids = new Map(solves.map(s => [s.event + ':' + solveKey(s), s.id]))
+  const previous = new Map<string, string | null>()
+  try {
+    for (const [event, entries] of Object.entries(data.reviews)) {
+      const key = reviewKey(event)
+      const raw = localStorage.getItem(key)
+      const merged = JSON.parse(raw ?? '{}')
+      for (const [id, review] of Object.entries(entries)) {
+        if (/^solve-\d+$/.test(id)) {
+          const local = ids.get(event + ':' + data.scrambles[id])
+          if (local != null) merged['solve-' + local] = review
+        } else merged[id] = review
+      }
+      localStorage.setItem(key, JSON.stringify(merged))
+      previous.set(key, raw)
+    }
+    const current = getWorkshop()
+    const saved = data.preferences
+    const packs = new Map([...current.packs, ...saved.packs].map(pack => [pack.id, pack]))
+    replaceWorkshop({ ...current, ...saved, layouts: { ...current.layouts, ...saved.layouts },
+      enabled: { ...current.enabled, ...saved.enabled }, packs: [...packs.values()] })
+  } catch (error) {
+    for (const [key, raw] of previous) {
+      if (raw === null) localStorage.removeItem(key)
+      else localStorage.setItem(key, raw)
+    }
+    throw error
+  }
+}
