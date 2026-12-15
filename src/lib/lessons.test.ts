@@ -21,7 +21,7 @@ describe('Learn', () => {
   })
   it('accepts plain lesson packs and rejects duplicates, unsupported puzzles and extra fields', () => {
     expect(parsePack(JSON.stringify(example))).toEqual(example)
-    for (const patch of [{ event: 'abc' }, { version: 2 }, { script: '' }, { lessons: [...example.lessons,...example.lessons] }, { lessons: [{ ...example.lessons[0], alg: 'R' }] }, { id: '__proto__' }]) {
+    for (const patch of [{ event: 'abc' }, { version: 3 }, { script: '' }, { lessons: [...example.lessons,...example.lessons] }, { lessons: [{ ...example.lessons[0], alg: 'R' }] }, { id: '__proto__' }]) {
       expect(() => parsePack(JSON.stringify({ ...example, ...patch }))).toThrow()
     }
   })

@@ -108,7 +108,46 @@ In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply 
 
 In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
 
-Use **Download example** to make a lesson pack. Edit the JSON file, give it a new ID and title, set its event, then choose **Add pack**. The file may contain up to 32 lessons, with up to 10 steps of 500 characters each. Use lowercase letters, digits and hyphens for IDs, starting with a letter or digit. Titles may have up to 60 characters. Keep the file under 64 KB. Only the fields shown in the example are accepted. Each pack targets one of the event IDs in [events.ts](../src/lib/events.ts).
+### Interactive lessons
+
+In **Settings → Extensions → Create a lesson**, choose a puzzle, enter a title and add one step per line. Paste a setup or select **Use last scramble** to copy the last result from the active session. Preview the lesson, then install it locally or export it to share. Exporting a scramble shares its moves, without the solve time, notes or session history.
+
+**Setup** plays from a solved puzzle. **Algorithm** starts from the prepared position. **Result** shows the position after both sequences. A setup without an algorithm gives you a position to inspect. Switch between the 3D model and **Show net** where supported. Clock and Square-1 use flat diagrams.
+
+### Lesson pack format
+
+Cadence v0.2.0 accepts version 1 text packs. The interactive importer also accepts version 2. Choose **Download example** for a working JSON file or try this 3×3 example.
+
+```json
+{
+  "version": 2,
+  "id": "corner-return",
+  "event": "333",
+  "title": "Corner return",
+  "states": { "lifted": "R U' R'" },
+  "lessons": [
+    {
+      "id": "trace",
+      "title": "Spot the corner",
+      "state": "lifted",
+      "steps": ["Find the corner that left the bottom layer."]
+    },
+    {
+      "id": "insert",
+      "title": "Put it back",
+      "state": "lifted",
+      "alg": "R U R'",
+      "steps": ["Predict where the corner will land.", "Play the algorithm and check."]
+    }
+  ]
+}
+```
+
+- Define reusable positions in `states` as moves from solved. Each lesson can reference one with `state` or specify its own `setup`. Use only one of those fields.
+- With just `alg`, Cadence builds the starting position by reversing the algorithm. Use `"setup": ""` to start solved. An algorithm may end in a partially solved position.
+- Use up to 100 space-separated moves per sequence, within 1,024 characters. Write out repetitions. Square-1 uses pairs and slashes such as `(1, 0) /`. Clock uses moves such as `UR3+ ALL2-`.
+- Each file has one [event ID](../src/lib/events.ts), up to 32 states and 1–32 lessons. Each lesson has 1–10 steps, each up to 500 characters. Titles allow 60 characters. Use 1–40 lowercase letters, digits or hyphens for IDs, starting with a letter or digit. Keep files within 64 KiB.
+- Choose **Add pack**, select the file and inspect the lesson selector before choosing **Install pack**. Cadence checks all sequences against the puzzle. A pack cannot run scripts.
 
 Layouts, tools, lesson packs, progress and notes are stored locally outside solve backups and sync. Export individual packs from Extensions before clearing data.
 

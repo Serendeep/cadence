@@ -4,11 +4,14 @@ export interface Lesson {
   id: string
   title: string
   steps: string[]
+  setup?: string
+  state?: string
   alg?: string
 }
 
 export interface Pack {
-  version: 1
+  version: 1 | 2
+  states?: Record<string, string>
   id: string
   event: string
   title: string
@@ -19,21 +22,58 @@ const text = (value: unknown, max: number) => typeof value === 'string' && value
 const slug = (value: unknown) => typeof value === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(value)
 const fields = (obj: object, allowed: string[]) => Object.keys(obj).every(k => allowed.includes(k))
 
-/** Community content is bounded plain text. Only built-in lessons supply player notation. */
+/** Bound notation before parsing. No repeats, nested groups, comments or commutators. */
+function notation(value: unknown, event: string): value is string {
+  if (typeof value !== 'string' || value.length > 1024 || !value.trim() || /[\r\n]/.test(value)) return false
+  const tokens = value.trim().replace(/, +/g, ',').split(/ +/)
+  const move = event === 'sq1' ? /^(?:\(-?[0-6],-?[0-6]\)|\/)$/
+    : event === 'clock' ? /^(?:(?:UR|DR|DL|UL|U|R|D|L|ALL)[0-6][+-]|y2)$/
+    : /^(?:[2-7]?[a-zA-Z]{1,3}[2-5]?'?|[RD](?:\+\+|--))$/
+  return tokens.length <= 100 && tokens.every(t => move.test(t))
+}
+
 export function parsePack(raw: string): Pack {
-  if (raw.length > 65536) throw Error('Use a pack under 64 KB.')
+  if (new TextEncoder().encode(raw).length > 65536) throw Error('Use a pack under 64 KB.')
   const pack: Pack = JSON.parse(raw)
-  if (!pack || pack.version !== 1 || !slug(pack.id) || !EVENTS.some(e => e.id === pack.event) ||
-    !text(pack.title, 60) || !fields(pack, ['version','id','event','title','lessons']) ||
+  const interactive = pack?.version === 2
+  if (!pack || (!interactive && pack.version !== 1) || !slug(pack.id) || !EVENTS.some(e => e.id === pack.event) ||
+    !text(pack.title, 60) || !fields(pack, ['version','id','event','title','lessons', ...(interactive ? ['states'] : [])]) ||
     !Array.isArray(pack.lessons) || !pack.lessons.length || pack.lessons.length > 32) throw Error('Check the pack format against the example.')
+  if (pack.states !== undefined && (!pack.states || typeof pack.states !== 'object' || Array.isArray(pack.states) ||
+    Object.keys(pack.states).length > 32 || Object.entries(pack.states).some(([id, moves]) => !slug(id) || !notation(moves, pack.event)))) {
+    throw Error('Use up to 32 named states, each with a setup sequence.')
+  }
   const ids = new Set<string>()
   for (const lesson of pack.lessons) {
     if (!lesson || !slug(lesson.id) || ids.has(lesson.id) || !text(lesson.title, 60) ||
-      !fields(lesson, ['id','title','steps']) || !Array.isArray(lesson.steps) || !lesson.steps.length ||
+      !fields(lesson, ['id','title','steps', ...(interactive ? ['setup','state','alg'] : [])]) || !Array.isArray(lesson.steps) || !lesson.steps.length ||
       lesson.steps.length > 10 || !lesson.steps.every(s => text(s, 500))) throw Error('Each lesson needs a unique ID, a title and 1–10 short steps.')
+    if (lesson.state !== undefined && (!slug(lesson.state) || !Object.hasOwn(pack.states ?? {}, lesson.state) || lesson.setup !== undefined))
+      throw Error(lesson.title + ' needs one valid state or setup.')
+    if ((lesson.setup !== undefined && lesson.setup !== '' && !notation(lesson.setup, pack.event)) ||
+      (lesson.alg !== undefined && !notation(lesson.alg, pack.event))) throw Error(lesson.title + ' needs plain moves separated by spaces, up to 100 per sequence.')
     ids.add(lesson.id)
   }
   return pack
+}
+
+export function resolveLesson(pack: Pack, lesson: Lesson): Lesson {
+  return lesson.state ? { ...lesson, setup: pack.states![lesson.state] } : lesson
+}
+
+export const interactiveExample: Pack = {
+  version: 2, id: 'corner-return', event: '333', title: 'Corner return',
+  states: { lifted: "R U' R'" },
+  lessons: [
+    { id: 'trace', title: 'Trace the corner', state: 'lifted', steps: [
+      'Play the setup on a solved cube. Follow the corner that leaves the bottom layer.',
+      'Find the two colours beside its destination and point to the matching slot.',
+    ] },
+    { id: 'insert', title: 'Return the corner', state: 'lifted', alg: "R U R'", steps: [
+      'Start from the same position. Predict where the corner will go after the first turn.',
+      'Play the algorithm. Check the result, then hide the moves and try it yourself.',
+    ] },
+  ],
 }
 
 export const example: Pack = {

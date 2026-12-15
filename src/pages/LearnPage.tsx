@@ -2,11 +2,10 @@ import { useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../lib/db'
 import { formatSolve } from '../lib/time'
-import { Alg } from 'cubing/alg'
-import { Twisty } from '../components/Cube'
+import { LessonPlayer } from '../components/LessonPlayer'
 import { useSessionData } from '../hooks/useSessionData'
 import { EVENTS, eventById } from '../lib/events'
-import { lessons, type Lesson } from '../lib/lessons'
+import { lessons, resolveLesson, type Lesson } from '../lib/lessons'
 import { DRILL_NAMES, PLL_CASES, OLL_CASES } from '../lib/drills'
 import { startDrill } from '../lib/drillMode'
 import { recordAttempt, useReviews, useWorkshop, type Review } from '../lib/workshop'
@@ -50,7 +49,7 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
     ] })
     if (solve) groups.unshift({ name: 'From Solves', items: [retry(solve)] })
     if (retries?.length) groups.push({ name: 'Previous scrambles', items: retries.map(retry) })
-    for (const pack of packs.filter(p => p.event === event)) groups.push({ name: pack.title, items: pack.lessons.map(l => ({ ...l, id: pack.id + '/' + l.id })) })
+    for (const pack of packs.filter(p => p.event === event)) groups.push({ name: pack.title, items: pack.lessons.map(l => ({ ...resolveLesson(pack, l), id: pack.id + '/' + l.id })) })
     if (cube) for (const [name, cases] of Object.entries({ OLL: OLL_CASES, PLL: PLL_CASES })) {
       groups.push({ name, items: Object.entries(cases).map(([id, alg]) => ({
         id: name + id, title: name + ' ' + id, alg,
@@ -60,7 +59,10 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
     return groups
   }, [event, solve, packs, cube, retries])
   const [expanded, expand] = useState(false)
-  const [selected, select] = useState(groups[0].items[0].id)
+  const [selected, select] = useState(() => {
+    const pack = new URLSearchParams(location.hash.split('?')[1]).get('pack')
+    return groups.flatMap(g => g.items).find(l => pack && l.id.startsWith(pack + '/'))?.id ?? groups[0].items[0].id
+  })
   const [filter, setFilter] = useState('All')
   const [now, setNow] = useState(Date.now)
   const all = groups.flatMap(g => g.items)
@@ -103,12 +105,9 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
 function LessonView({ item, event, review, scramble, change, next }: {
   item: Lesson; event: string; review: Review; scramble?: string; change: (r: Review) => void; next?: () => void
 }) {
-  const [speed, setSpeed] = useState(1)
-  const [hidden, hide] = useState(false)
   const [step, go] = useState(0)
   const [attempts, setAttempts] = useState<boolean[]>([])
   const [solution, setSolution] = useState('')
-  const setup = useMemo(() => item.alg ? new Alg(item.alg).invert().toString() : scramble, [item.alg, scramble])
   const practice = step === item.steps.length
   const result = attempts.length === 3
   const rate = (clean: boolean) => {
@@ -117,14 +116,7 @@ function LessonView({ item, event, review, scramble, change, next }: {
   }
   return <>
     <div className="lesson-title"><h2>{item.title}</h2><button className="btn ghost" aria-pressed={!!review.saved} onClick={() => change({ ...review, saved: !review.saved })}>{review.saved ? 'Saved' : 'Save'}</button></div>
-    {setup && <div className="demonstration">
-      <Twisty event={event} setup={setup} alg={item.alg} controls={item.alg ? 'lesson' : false} speed={speed} visualization={event === 'clock' || event === 'sq1' ? '2D' : '3D'} label={item.title} />
-      {item.alg && <div className="study-actions">
-        <button className="textbtn" onClick={() => hide(!hidden)}>{hidden ? 'Show moves' : 'Hide moves'}</button>
-        <select aria-label="Playback speed" value={speed} onChange={e => setSpeed(Number(e.target.value))}>{[0.5, 1, 1.5, 2].map(n => <option value={n} key={n}>{n}×</option>)}</select>
-      </div>}
-      <div className="mono" style={{ visibility: hidden ? 'hidden' : 'visible' }}>{scramble ?? item.alg}</div>
-    </div>}
+    <LessonPlayer event={event} item={scramble ? { ...item, setup: scramble } : item} />
     <div className="lesson-step" aria-live="polite">
       {!practice ? <>
         <small>Step {step + 1} of {item.steps.length}</small>
