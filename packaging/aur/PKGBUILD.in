@@ -1,0 +1,25 @@
+# Maintainer: Serendeep <serendeep4@gmail.com>
+pkgname=cadence-speedcubing-bin
+pkgver=@VERSION@
+pkgrel=1
+pkgdesc='Speedcubing timer with smart cube support, solve history and interactive lessons'
+arch=('x86_64')
+url='https://github.com/Serendeep/cadence'
+license=('GPL-3.0-or-later')
+depends=('gtk3' 'nss' 'alsa-lib' 'libnotify' 'libxkbcommon' 'mesa' 'libdrm' 'at-spi2-core' 'libxss' 'libcups' 'libxcomposite' 'libxdamage' 'libxfixes' 'libxrandr' 'libxtst' 'pango' 'cairo' 'dbus' 'glib2' 'expat' 'libxcb' 'libx11' 'libxext' 'nspr' 'systemd-libs' 'hicolor-icon-theme')
+options=('!strip' '!debug')
+source=("$url/releases/download/v$pkgver/cadence-$pkgver.pacman")
+sha256sums=('@SHA256@')
+
+package() {
+    install -d "$pkgdir/opt/cadence-speedcubing" "$pkgdir/usr/bin"
+    cp -a opt/Cadence/. "$pkgdir/opt/cadence-speedcubing/"
+    ln -s /opt/cadence-speedcubing/cadence "$pkgdir/usr/bin/cadence-speedcubing"
+    install -Dm644 usr/share/icons/hicolor/512x512/apps/cadence.png \
+        "$pkgdir/usr/share/icons/hicolor/512x512/apps/cadence-speedcubing.png"
+    install -Dm644 usr/share/applications/cadence.desktop \
+        "$pkgdir/usr/share/applications/cadence-speedcubing.desktop"
+    sed -i -e 's|^Exec=.*|Exec=/usr/bin/cadence-speedcubing|' \
+           -e 's|^Icon=.*|Icon=cadence-speedcubing|' \
+           "$pkgdir/usr/share/applications/cadence-speedcubing.desktop"
+}

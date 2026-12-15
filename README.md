@@ -19,7 +19,7 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 - **Smart cube lab.** A 3D cube follows your turns, and on cubes with a gyroscope, how you hold it. Cadence guides the scramble, times from your first turn until the cube is solved, splits the solve into CFOP or Roux phases, counts rotations and keeps every move for a 3D replay.
 - **Insights.** Averages from ao5 to ao1000, rolling progress, the spread of your times, daily trends, phase breakdowns and a PB timeline.
 - **Learn.** Follow a puzzle step by step, replay a scramble from your history and save cases for review. Insights suggests what to practise based on your solves.
-- **Layouts and extensions.** Choose what appears beside the clock for each puzzle. Add a metronome, a target time, custom averages, five-solve rounds or a lesson pack.
+- **Layouts and extensions.** Choose what appears beside the clock for each puzzle. Add a metronome, a target time, custom averages, five-solve rounds or a [community lesson pack](https://github.com/Serendeep/cadence-extensions).
 - **Coming from csTimer?** Drop your csTimer export on the Settings page. Importing the same file again adds nothing, so you can keep topping up from newer exports.
 - **Sync, if you want it.** Sign in with a WCA account to sync solves, sessions and core settings. Lesson progress, packs, layouts and extension preferences stay on this device. Without signing in, nothing leaves your device.
 

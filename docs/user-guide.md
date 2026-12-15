@@ -108,6 +108,8 @@ In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply 
 
 In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
 
+Browse [community lesson packs](https://github.com/Serendeep/cadence-extensions), download the raw JSON file and select **Settings → Extensions → Add pack**. Open Learn for the matching puzzle.
+
 ### Interactive lessons
 
 In **Settings → Extensions → Create a lesson**, choose a puzzle, enter a title and add one step per line. Paste a setup or select **Use last scramble** to copy the last result from the active session. Preview the lesson, then install it locally or export it to share. Exporting a scramble shares its moves, without the solve time, notes or session history.
