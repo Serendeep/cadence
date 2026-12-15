@@ -111,5 +111,5 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
     scramble: scramble?.event === event && scramble.drill === drillKind ? scramble.text : null,
   }
   if (event === '333fm') return <FewestMoves key={sessionId + event + scramble?.text} {...shared} />
-  return lab ? <LabView {...shared} /> : <FocusView key={sessionId + event} {...shared} onFocusChange={onFocusChange} />
+  return lab ? <LabView {...shared} /> : <FocusView key={event} {...shared} onFocusChange={onFocusChange} />
 }
