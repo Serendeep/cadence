@@ -132,3 +132,15 @@ it('recovers valid local fields when individual preferences are malformed', asyn
   })
   expect(readWorkshop().layouts['222:wide']).toBeUndefined()
 })
+
+it('restores saved libraries offline and rejects unsafe catalogue links', async () => {
+  const raw = JSON.stringify({ version: 1, name: 'Cases', author: 'Me', entries: [{ release: '1.0.0', description: 'Study', pack: interactiveExample }] })
+  const sub = { url: 'https://example.org/library.json', raw }
+  configure({ libraries: [sub] })
+  const backup = snapshot([])
+  clearWorkshop()
+  restorePortable(await validatePortable(backup), [])
+  expect(getWorkshop().libraries).toEqual([sub])
+  backup.preferences.libraries = [{ ...sub, url: 'file:///tmp/library.json' }]
+  await expect(validatePortable(backup)).rejects.toThrow()
+})

@@ -1,0 +1,13 @@
+{
+  "version": 2, "id": "ortega-faces", "event": "222", "title": "Ortega face recognition",
+  "lessons": [
+    {
+      "id": "sune", "title": "One top sticker", "alg": "R U R' U R U2 R'",
+      "steps": ["Find the one corner with its top colour already facing up. Note its position.", "Check the front stickers of the other corners. Predict which way they need to turn.", "Play the sequence. Check both opposite faces, then repeat without looking at the moves."]
+    },
+    {
+      "id": "reverse", "title": "Reverse the twist", "alg": "R U2 R' U' R U' R'",
+      "steps": ["Compare the top colour on the side stickers with the first case.", "Identify the direction of the twist before playing. This sequence reverses the first algorithm.", "Switch between the two positions and name the case before starting."]
+    }
+  ]
+}

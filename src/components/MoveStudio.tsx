@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Twisty } from './Cube'
 import { LessonPlayer } from './LessonPlayer'
-import { algorithms, exportSequence, recordedSequence, reconstruct, replayLesson, recognitionQuestion, type Question, type Reconstruction, type Sequence } from '../lib/moveStudio'
+import { useSessionData } from '../hooks/useSessionData'
+import { formatSolve } from '../lib/time'
+import { moveTimeline, algorithms, exportSequence, recordedSequence, reconstruct, replayLesson, recognitionQuestion, type Question, type Reconstruction, type Sequence } from '../lib/moveStudio'
 import { startingMoves } from '../lib/packMoves'
 import { lessons, type Lesson } from '../lib/lessons'
 import { useLessonPacks } from '../lib/workshop'
@@ -13,9 +15,24 @@ interface Props { solve?: Solve; event: string; scramble: string }
 export function MoveStudio({ solve, event, scramble }: Props) {
   const latest = useMemo(() => solve?.event === event ? recordedSequence(solve) : null, [event, solve])
   const [draft, setDraft] = useState<Sequence>(() => latest ?? { setup: scramble, moves: '' })
+  const { solves } = useSessionData()
+  const history = useMemo(() => {
+    const list: Solve[] = []
+    for (let i = solves.length - 1; i >= 0 && list.length < 12; i--) {
+      const row = solves[i]
+      if (row.event === event && row.moves?.length) list.push(row)
+    }
+    return list
+  }, [solves, event])
+  const [record, setRecord] = useState<Reconstruction>()
+  const [capture, setCapture] = useState(solve)
+  const [cursor, jump] = useState(-1)
+  const [threshold, setThreshold] = useState(500)
+  const timeline = useMemo(() => record ? moveTimeline(record, capture) : [], [record, capture])
+  const selected = timeline[cursor]
+  const pauses = timeline.flatMap((turn, i) => turn.gap != null && turn.gap >= threshold ? [i] : [])
   const [browse, setBrowse] = useState(false)
   const [message, setMessage] = useState('')
-  const [record, setRecord] = useState<Reconstruction>()
   const [step, setStep] = useState(-1)
 
   useEffect(() => {
@@ -31,7 +48,9 @@ export function MoveStudio({ solve, event, scramble }: Props) {
     return () => { cancelled = true; window.clearTimeout(handle) }
   }, [event, draft, browse])
 
-  const edit = (value: Sequence) => {
+  const edit = (value: Sequence, source?: Solve) => {
+    jump(-1)
+    setCapture(source)
     setRecord(undefined)
     setMessage('')
     setStep(-1)
@@ -49,10 +68,17 @@ export function MoveStudio({ solve, event, scramble }: Props) {
     </div>
     {browse ? <Explorer event={event} load={load} /> : <>
       <div className="study-actions">
-        {latest && <button className="textbtn" onClick={() => edit(latest)}>Last solve</button>}
+        {latest && <button className="textbtn" onClick={() => edit(latest, solve)}>Last solve</button>}
         <button className="textbtn" onClick={() => edit({ setup: scramble, moves: '' })}>Current scramble</button>
         {example && <button className="textbtn" onClick={() => load(example)}>Try an example</button>}
       </div>
+      {history.length > 0 && <select aria-label="Recorded solve" value={capture ? history.indexOf(capture) : -1} onChange={e => {
+        const row = history[Number(e.target.value)]
+        if (row) edit(recordedSequence(row), row)
+      }}>
+        <option value={-1} disabled>Choose a recorded solve</option>
+        {history.map((row, i) => <option value={i} key={row.id ?? i}>{formatSolve(row)} · {new Date(row.date).toLocaleString()}</option>)}
+      </select>}
       <label>Scramble
         <textarea rows={2} spellCheck={false} maxLength={4096} value={draft.setup} placeholder="Leave empty to start solved"
           onChange={e => edit({ ...draft, setup: e.target.value })} />
@@ -65,14 +91,37 @@ export function MoveStudio({ solve, event, scramble }: Props) {
       {message && <p role="alert">{message}</p>}
       {record && <>
         {!!record.steps.length && <div className="study-actions">
-          <select aria-label="Replay step" value={step} onChange={e => setStep(Number(e.target.value))}>
+          <select aria-label="Replay step" value={step} onChange={e => { jump(-1); setStep(Number(e.target.value)) }}>
             <option value={-1}>Full replay · {record.count} moves</option>
             {record.steps.map((s, i) => <option key={i} value={i}>{i + 1}. {s.name} · {s.count}</option>)}
           </select>
           <span role="status" className="dim">{record.result}</span>
           <button className="textbtn" onClick={() => download(event, record)}>Export text</button>
         </div>}
-        <LessonPlayer key={step} event={event} item={replayLesson(record, step)} />
+        {timeline.length > 0 && <div className="move-timeline">
+          {timeline[0].time != null && <div className="study-actions">
+            <select aria-label="Pause threshold" value={threshold} onChange={e => setThreshold(Number(e.target.value))}>
+              {[250, 500, 750, 1000].map(n => <option key={n} value={n}>Gaps ≥ {n} ms</option>)}
+            </select>
+            <span>{pauses.length} {pauses.length === 1 ? 'pause' : 'pauses'}</span>
+            {pauses.length > 0 && <button className="textbtn" onClick={() => jump(pauses.find(i => i > cursor) ?? pauses[0])}>Next pause</button>}
+          </div>}
+          <div className="turns">{timeline.map(({ move, gap }, i) =>
+            <button type="button" className="textbtn" key={i} aria-pressed={cursor === i} aria-label={'Move ' + (i + 1) + ' ' + move}
+              data-pause={gap != null && gap >= threshold} onClick={() => jump(i)}>{move}</button>)}</div>
+          {cursor >= 0 && <div className="study-actions">
+            <span role="status">Move {cursor + 1} of {timeline.length} · {selected.move}
+              {selected.time != null && ' at ' + (selected.time / 1000).toFixed(2) + 's'}
+              {selected.gap != null && ' · ' + selected.gap + ' ms since previous turn'}</span>
+            <button className="textbtn" disabled={!cursor} onClick={() => jump(cursor - 1)}>Previous</button>
+            <button className="textbtn" disabled={cursor === timeline.length - 1} onClick={() => jump(cursor + 1)}>Next</button>
+            <button className="textbtn" onClick={() => jump(-1)}>Return to replay</button>
+          </div>}
+        </div>}
+        <LessonPlayer key={step + '/' + cursor} event={event} item={cursor < 0 ? replayLesson(record, step) : {
+          id: 'turn', title: 'Move ' + (cursor + 1), steps: [],
+          setup: [record.setup, ...timeline.slice(0, cursor).map(t => t.move)].join(' ').trim(), alg: selected.move,
+        }} />
       </>}
     </>}
   </div>

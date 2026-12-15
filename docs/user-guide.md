@@ -106,15 +106,15 @@ Use the arrows for one move at a time, or Play for the whole sequence. Reset ret
 
 In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply from 1200 × 700 pixels. Compact layouts place extra information below the time. Minimal hides optional panels, Balanced restores the default layout, and Detailed adds more recent results. The smart cube view has its own layout.
 
-In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. The [timer tools guide](timer-tools.md) covers the competition simulator, race targets, statistics, OBS capture, cross planner and Move studio.
+In **Extensions → Timer tools**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. The [timer tools guide](timer-tools.md) covers the competition simulator, race targets, statistics, OBS capture, cross planner and Move studio.
 
 The [layout editor](layouts.md) lets you move, hide and resize widgets. The [extension guide](extensions.md) explains the catalogue, permissions and pack format. See [puzzle timing](puzzle-timing.md) for Clock, blindfolded attempts and fewest moves.
 
-Open **Settings → Extensions** and choose **Install** beside a community pack. Select its title to open Learn. Use **Add pack** for a local file. See [Extensions](extensions.md) for updates, themes and practice scrambles.
+Open **Extensions → Library** and choose **Install** beside a community pack. Select its title to open Learn. Open **Add or share** to preview a public JSON link, copy a shareable preview link or import a local file. Use **Add a library** for a whole collection, or **Create a library** to share selected packs. See [Extensions](extensions.md) for the formats, update controls and starter repository.
 
 ### Interactive lessons
 
-In **Settings → Extensions → Create a lesson**, choose a puzzle, enter a title and add one step per line. Paste a setup or select **Use last scramble** to copy the last result from the active session. Preview the lesson, then install it locally or export it to share. Exporting a scramble shares its moves, without the solve time, notes or session history.
+In **Extensions → Add or share → Create a lesson**, choose a puzzle, enter a title and add one step per line. Paste a setup or select **Use last scramble** to copy the last result from the active session. Preview the lesson, then install it locally or export it to share. Exporting a scramble shares its moves, without the solve time, notes or session history.
 
 **Setup** plays from a solved puzzle. **Algorithm** starts from the prepared position. **Result** shows the position after both sequences. A setup without an algorithm gives you a position to inspect. Switch between the 3D model and **Show net** where supported. Clock and Square-1 use flat diagrams.
 
@@ -153,7 +153,7 @@ Cadence v0.2.0 accepts version 1 text packs. The interactive importer also accep
 - Each file has one [event ID](../src/lib/events.ts), up to 32 states and 1–32 lessons. Each lesson has 1–10 steps, each up to 500 characters. Titles allow 60 characters. Use 1–40 lowercase letters, digits or hyphens for IDs, starting with a letter or digit. Keep files within 64 KiB.
 - Choose **Add pack**, select the file and inspect the lesson selector before choosing **Install pack**. Cadence checks all sequences against the puzzle. A pack cannot run scripts.
 
-Layouts, tools, lesson packs, progress and notes are stored locally outside solve backups and sync. Export individual packs from Extensions before clearing data.
+Layouts, tools, lesson packs, progress and notes stay on your device. Save a full Cadence backup before clearing data. A csTimer export contains only solve history.
 
 ## Suggested practice
 

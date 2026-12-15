@@ -141,3 +141,14 @@ export async function recognitionQuestion(event: string, matches: Lesson[]): Pro
   if (choices.length < 2) return
   return { choices, answer: choices[Math.floor(Math.random() * choices.length)] }
 }
+
+export function moveTimeline(record: Reconstruction, solve?: Solve) {
+  const turns = record.steps.flatMap(step => splitAlg(step.alg))
+  const moves = solve?.moves
+  const timed = solve?.scramble.trim() === record.setup && moves?.length === turns.length &&
+    moves.every(({ m, t }, i) => m === turns[i] && Number.isFinite(t) && t >= (moves[i - 1]?.t ?? 0))
+  return turns.map((move, i) => ({
+    move, time: timed ? moves[i].t : undefined,
+    gap: timed && i > 0 ? moves[i].t - moves[i - 1].t : undefined,
+  }))
+}

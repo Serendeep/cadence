@@ -1,0 +1,5 @@
+{
+  "version": 1, "id": "cross-ladder", "kind": "puzzle", "event": "333",
+  "title": "Cross ladder",
+  "scrambles": ["F R", "L2 B'", "R F2 L", "B L2 F'", "F2 L R B'", "R B L' F2", "F R2 U L' B", "B L2 U' R F2"]
+}

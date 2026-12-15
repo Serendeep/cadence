@@ -10,3 +10,6 @@
 .extension-row small { display: block; color: var(--dim); margin-top: 4px; }
 .extensions a { color: var(--acc); }
 .extensions [role="status"]:empty { display: none; }
+.extensions, .dialog:has(pre), .pack-preview { overflow-wrap: anywhere; }
+.dialog pre { max-height: 35vh; overflow: auto; white-space: pre-wrap; font-size: 13px; }
+.extensions .study-actions { margin-block: 12px; }

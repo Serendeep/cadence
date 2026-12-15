@@ -6,9 +6,13 @@ import { toast } from './toast'
 export const learnLink = (pack: Pack) => '#/learn?event=' + pack.event + '&pack=' + pack.id
 
 export function download(pack: Extension) {
+  downloadJSONFile(pack.id + '.json', pack)
+}
+
+export function downloadJSONFile(filename: string, value: unknown) {
   const link = document.createElement('a')
-  link.download = pack.id + '.json'
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(pack, null, 2)], { type: 'application/json' }))
+  link.download = filename
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(value, null, 2)], { type: 'application/json' }))
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)
 }

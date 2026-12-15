@@ -49,7 +49,7 @@ function integer(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
 export async function validatePortable(value: unknown): Promise<Portable> {
   check(isObj(value) && isObj(value.preferences) && isObj(value.reviews) && isObj(value.scrambles))
   const p = value.preferences
-  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'community', 'extras', 'themePack', 'themes', 'hiddenPacks', 'autoUpdate', 'bpm', 'seconds', 'average'].includes(k)))
+  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'community', 'libraries', 'extras', 'themePack', 'themes', 'hiddenPacks', 'autoUpdate', 'bpm', 'seconds', 'average'].includes(k)))
   check(integer(p.bpm, 30, 240) && integer(p.seconds, 1, 3600) && integer(p.average, 3, 1000))
   check(isObj(p.layouts) && isObj(p.enabled) && Array.isArray(p.packs))
   for (const [key, layout] of Object.entries(p.layouts)) {
@@ -73,6 +73,17 @@ export async function validatePortable(value: unknown): Promise<Portable> {
       check(('lessons' in item) === (list === p.packs) && !ids.has(item.id))
       ids.add(item.id)
       if ('lessons' in item) lessonPacks.set(item.id, item)
+    }
+  }
+  if (p.libraries !== undefined) {
+    check(Array.isArray(p.libraries) && p.libraries.length <= 6)
+    const { libraryURL, parseLibrary } = await import('./libraries')
+    const seen = new Set<string>()
+    for (const sub of p.libraries) {
+      check(isObj(sub) && typeof sub.url === 'string' && sub.url.length <= 2048 && typeof sub.raw === 'string')
+      check(libraryURL(sub.url) === sub.url && !seen.has(sub.url))
+      seen.add(sub.url)
+      await parseLibrary(sub.raw)
     }
   }
   check(community.length <= 32 && community.every(id => lessonPacks.has(id)))
@@ -154,7 +165,9 @@ export function restorePortable(data: Portable, solves: Solve[]) {
     const themePack = saved.themePack ?? (current.themePack && !imported.has(current.themePack) ? current.themePack : undefined)
     const themes = Object.fromEntries(Object.entries(current.themes ?? {}).filter(([, id]) => !imported.has(id)))
     const hiddenPacks = [...(current.hiddenPacks ?? []).filter(id => !imported.has(id)), ...(saved.hiddenPacks ?? [])]
-    replaceWorkshop({ ...current, ...saved, themePack, themes: { ...themes, ...saved.themes }, hiddenPacks, layouts: { ...current.layouts, ...saved.layouts },
+    const libraries = new Map([...(current.libraries ?? []), ...(saved.libraries ?? [])].map(s => [s.url, s]))
+    check(libraries.size <= 6)
+    replaceWorkshop({ ...current, ...saved, libraries: libraries.size ? [...libraries.values()] : saved.libraries, themePack, themes: { ...themes, ...saved.themes }, hiddenPacks, layouts: { ...current.layouts, ...saved.layouts },
       enabled: { ...current.enabled, ...saved.enabled }, packs, extras, community, autoUpdate: current.autoUpdate,
       practice: current.practice && keep(current.practice) ? current.practice : undefined })
   } catch (error) {

@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom'
 import { useSessionData } from '../hooks/useSessionData'
 import { enabled, useWorkshop, type Tool } from '../lib/workshop'
 import { formatMs } from '../lib/time'
-import { metrics, raceDelta, summary, type Metric, type Round } from '../lib/timerExtras'
+import { median } from '../lib/stats'
+import { attempts, metrics, newRound, raceDelta, summary, type Metric, type Round } from '../lib/timerExtras'
 import { closeStream, openStream } from '../lib/streamClock'
 import { useSettings } from '../lib/settings'
 import { toast } from '../lib/toast'
@@ -25,17 +26,33 @@ export function StreamButton() {
   }}>Open OBS window</button>
 }
 
-function Race({ values }: { values: number[] }) {
+function Race() {
+  const { values, solves, session } = useSessionData()
+  const [challenge, start] = useState<(Round & { time: number })>()
+  const baseline = values.length >= 12 ? median(values.slice(-12)) : null
+  const scores = challenge ? attempts(solves, challenge) : []
   const [target, set] = useState<{ time: number; index: number }>()
   const latest = values.at(-1)
+  function chooseOpponent(choice: string) {
+    if (choice === 'median' && baseline != null && session?.id != null) {
+      set(undefined)
+      start({ ...newRound(session.id, 5), time: baseline })
+      return
+    }
+    start(undefined)
+    const time = values.at(-Number(choice))
+    if (time != null) set({ time, index: values.length })
+  }
   const result = target && values.length > target.index && latest != null
   return <>
+    {challenge && <span aria-live="polite">Beat {formatMs(challenge.time)} · {scores.length}/5 · {scores.filter(v => v < challenge.time).length} wins
+      {scores.length > 0 && <b> · {raceDelta(scores[scores.length - 1], challenge.time)}</b>}
+    </span>}
+    {challenge && <button className="textbtn" onClick={() => start(undefined)}>{scores.length === 5 ? 'Done' : 'End race'}</button>}
     {target && <span>Race {formatMs(target.time)} {result && <b>{raceDelta(latest, target.time)}</b>}</span>}
-    <select aria-label="Race a previous solve" value="" onChange={e => {
-      const time = values.at(-Number(e.target.value))
-      if (time != null) set({ time, index: values.length })
-    }}>
-      <option value="" disabled>{target ? 'Change opponent' : 'Race a solve'}</option>
+    <select aria-label="Race a previous solve" value="" onChange={e => chooseOpponent(e.target.value)}>
+      <option value="" disabled>{target || challenge ? 'Change opponent' : 'Race a solve'}</option>
+      <option value="median" disabled={baseline == null}>Five against median · {baseline == null ? '12 solves needed' : formatMs(baseline)}</option>
       {values.slice(-12).reverse().map((time, i) => <option value={i + 1} disabled={!Number.isFinite(time)} key={i}>
         {i === 0 ? 'Last' : i + 1 + ' back'} · {formatMs(time)}
       </option>)}
@@ -61,7 +78,7 @@ export function ExtraTools({ event, scramble, round, scores, begin }: Props) {
   const cross = on('cross') && ['333', '333oh'].includes(event)
   const finished = scores.length === round?.count
   return <>
-    {on('previous') && (data.values.length ? <Race values={data.values} /> : <span>Record a solve to race it</span>)}
+    {on('previous') && event !== '333fm' && drill?.sessionId !== data.session?.id && (data.values.length ? <Race key={data.session?.id} /> : <span>Record a solve to race it</span>)}
     {on('metric') && <label>
       <select aria-label="Statistic" value={metric} onChange={e => setMetric(e.target.value as Metric)}>
         {metrics.map(m => <option key={m}>{m}</option>)}

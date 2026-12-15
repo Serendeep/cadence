@@ -60,7 +60,7 @@ const SECTIONS = [
   { id: 'appearance', label: 'Appearance', hint: 'Theme, motion, performance' },
   { id: 'timing', label: 'Timing', hint: 'Inspection, hold, method' },
   { id: 'layout', label: 'Layout', hint: 'Timer widgets by puzzle' },
-  { id: 'extensions', label: 'Extensions', hint: 'Tools and lesson packs' },
+  { id: 'extensions', label: 'Extensions', hint: 'Tools, themes, puzzles and lessons' },
   { id: 'devices', label: 'Devices', hint: 'Timers and smart cubes' },
   { id: 'data', label: 'Your data', hint: 'Import, export, delete' },
   { id: 'about', label: 'About', hint: "Updates and what's new" },

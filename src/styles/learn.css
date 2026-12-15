@@ -1,3 +1,4 @@
+.library > a.textbtn { display: block; width: fit-content; margin-block: 10px; }
 .goal { display: grid; gap: 8px; margin-bottom: 16px; }
 .goal, .chapter { color: var(--dim); font-size: 14px; }
 .goal select { min-width: 0; width: 100%; }

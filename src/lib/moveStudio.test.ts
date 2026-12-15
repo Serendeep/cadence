@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { EVENTS } from './events'
 import { interactiveExample } from './lessons'
-import { algorithms, exportSequence, recordedSequence, reconstruct, replayLesson, recognitionQuestion } from './moveStudio'
+import { algorithms, moveTimeline, exportSequence, recordedSequence, reconstruct, replayLesson, recognitionQuestion } from './moveStudio'
 import { startingMoves } from './packMoves'
 
 it('replays each line from its actual position and exports only the moves and labels', async () => {
@@ -54,4 +54,15 @@ it('avoids giving two answers for the same position in a recognition quiz', asyn
   const question = await recognitionQuestion('333', [first, duplicate, second])
   expect(question?.choices).toHaveLength(2)
   expect(question?.choices).toContain(question?.answer)
+})
+
+it('measures recorded gaps only between matching consecutive moves', async () => {
+  const solve = { event: '333', sessionId: 1, date: 1, time: 1300, penalty: 'ok' as const, scramble: 'R U', moves: [{ m: "U'", t: 500 }, { m: "R'", t: 1300 }] }
+  const record = await reconstruct('333', recordedSequence(solve))
+  const turns = moveTimeline(record, solve)
+  expect(turns[0].gap).toBeUndefined()
+  expect(turns[1]).toEqual({ move: "R'", gap: 800, time: 1300 })
+  expect(moveTimeline(record)[1].time).toBeUndefined()
+  expect(moveTimeline(record, { ...solve, scramble: 'U' })[1].gap).toBeUndefined()
+  expect(moveTimeline(record, { ...solve, moves: solve.moves.toReversed() })[0].time).toBeUndefined()
 })

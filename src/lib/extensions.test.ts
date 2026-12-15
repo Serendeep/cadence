@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { catalogue, fetchUpdate, updateStatus } from './catalogue'
+import { catalogue, extensionURL, fetchUpdate, updateStatus } from './catalogue'
 import { accentInk, validateExtension } from './extensions'
 import { example } from './lessons'
 import tide from '../catalogue/examples/tide.json'
@@ -85,5 +85,13 @@ it('plays the optional puzzle lessons on their own models', async () => {
     for (const lesson of curriculum(event.id).flatMap(path => path.items)) {
       expect(model.defaultPattern().applyAlg(lesson.alg!).isIdentical(model.defaultPattern())).toBe(false)
     }
+  }
+})
+
+it('accepts public file links and maps GitHub forks to their raw JSON', () => {
+  expect(extensionURL('https://github.com/me/packs/blob/main/my%20theme.json')).toBe('https://raw.githubusercontent.com/me/packs/main/my%20theme.json')
+  expect(extensionURL('https://example.org/theme.json')).toBe('https://example.org/theme.json')
+  for (const url of ['http://example.org', 'javascript:alert(1)', 'https://me:password@example.org/', 'https://example.org/?token=x', 'file:///tmp/x']) {
+    expect(() => extensionURL(url)).toThrow()
   }
 })
