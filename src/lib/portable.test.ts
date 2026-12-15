@@ -58,3 +58,12 @@ it('rolls back reviews if storage runs out before preferences can be written', (
   expect(() => restorePortable(data, [])).toThrow('quota')
   expect(stored.get(reviews)).toBe('{}')
 })
+
+it('checks learning progress and personal algorithms before restoring them', async () => {
+  const data = snapshot([])
+  const review = { collections: ['Corners'], opened: 123, step: 2, variants: ["R U R'"], attempts: [false, true] }
+  data.reviews = { '333': { corner: review } }
+  expect((await validatePortable(data)).reviews['333'].corner).toEqual(review)
+  review.variants = ['(R)999999']
+  await expect(validatePortable(data)).rejects.toThrow()
+})

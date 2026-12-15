@@ -63,7 +63,23 @@ export async function validatePortable(value: unknown): Promise<Portable> {
       check(id.length <= 160 && !Object.hasOwn(Object.prototype, id) && isObj(r))
       check(r.note === undefined || (typeof r.note === 'string' && r.note.length <= 2000))
       check(r.saved === undefined || typeof r.saved === 'boolean')
-      for (const n of [r.streak, r.tries, r.due]) check(n === undefined || integer(n, 0))
+      check(r.completed === undefined || typeof r.completed === 'boolean')
+      check(r.attempts === undefined || (Array.isArray(r.attempts) && r.attempts.length <= 3 &&
+        r.attempts.every(item => typeof item === 'boolean')))
+      check(r.collections === undefined || (Array.isArray(r.collections) &&
+        r.collections.every(item => typeof item === 'string' && item.length <= 40)))
+      if (r.variants !== undefined) {
+        check(Array.isArray(r.variants))
+        const { validatePack } = await import('./packMoves')
+        for (const alg of r.variants) {
+          check(typeof alg === 'string')
+          await validatePack(JSON.stringify({
+            version: 2, id: 'variant', title: 'Variant', event,
+            lessons: [{ id: 'check', title: 'Variant', steps: ['Check moves.'], setup: '', alg }],
+          }))
+        }
+      }
+      for (const n of [r.streak, r.tries, r.due, r.step, r.opened]) check(n === undefined || integer(n, 0))
     }
   }
   for (const [id, key] of Object.entries(value.scrambles)) check(/^solve-\d+$/.test(id) && typeof key === 'string')
