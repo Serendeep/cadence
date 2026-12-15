@@ -4,10 +4,12 @@ import { CoachSection } from '../components/Coach'
 import { phaseNames } from '../lib/cfop'
 import { Heatmap, Histogram, LineChart } from '../components/Charts'
 import { useEventSolves, useSessionData } from '../hooks/useSessionData'
-import { eventById } from '../lib/events'
-import { byDay, commonPhaseCount, pbHistory, phaseAverages, practiceGrid } from '../lib/insights'
+import { eventById, isBlind } from '../lib/events'
+import { commonPhaseCount, pbHistory, phaseAverages } from '../lib/insights'
 import { useSettings } from '../lib/settings'
-import { averageRecords, histogram, mean, median, rollingAverage, sessionStats, subX } from '../lib/stats'
+import { useCalculation } from '../hooks/useCalculation'
+import type { analyse } from '../lib/analysis'
+import { mean, type sessionStats } from '../lib/stats'
 import { DNF, formatMs, solveValue } from '../lib/time'
 import type { Solve } from '../lib/types'
 
@@ -26,24 +28,27 @@ function trend(values: number[]): { block: number; recent: number; diff: number 
 }
 
 export function InsightsPage() {
-  const { session, solves: sessionSolves } = useSessionData()
+  const data = useSessionData()
+  const { session, solves: sessionSolves } = data
   const settings = useSettings()
   const [scope, setScope] = useState<Scope>('session')
   const [avgN, setAvgN] = useState<(typeof AVG_OPTIONS)[number]>(12)
   const event = session?.event ?? '333'
-  const eventSolves = useEventSolves(event, scope === 'event' || settings.coach)
+  const eventSolves = useEventSolves(event, scope === 'event')
   const solves = scope === 'session' ? sessionSolves : eventSolves ?? NO_SOLVES
-  const values = useMemo(() => solves.map(solveValue), [solves])
-  const stats = useMemo(() => sessionStats(values), [values])
-  const rolling = useMemo(() => rollingAverage(values, avgN), [values, avgN])
-  const days = useMemo(() => byDay(solves).slice(-60), [solves])
+  const eventValues = useMemo(() => scope === 'event' ? solves.map(solveValue) : [], [scope, solves])
+  const eventStats = useCalculation('stats', eventValues)
+  const values = scope === 'session' ? data.values : eventValues
+  const stats = scope === 'session' ? data.stats : eventStats
+  const dates = useMemo(() => solves.map((s) => s.date), [solves])
+  const analysis = useCalculation('analyse', values, 0, dates)
+  const rolling = useCalculation('rolling', values, avgN)
+  const [range, setRange] = useState(0)
+  const offset = range && range < values.length ? values.length - range : 0
   const pbs = useMemo(() => pbHistory(solves).slice(-8).reverse(), [solves])
   const phaseCount = useMemo(() => commonPhaseCount(solves), [solves])
   const phases = useMemo(() => (phaseCount ? phaseAverages(solves, phaseCount, settings.method) : null), [solves, phaseCount, settings.method])
-  const grid = useMemo(() => practiceGrid(solves), [solves])
-  const bins = useMemo(() => histogram(values), [values])
   const dec = settings.decimals
-
 
   return (
     <div className="page">
@@ -65,7 +70,11 @@ export function InsightsPage() {
         </div>
       </div>
 
-      {stats.count === stats.dnf ? (
+      {isBlind(event) && stats && stats.count > 0 && <p className="dim">Success rate · {stats.count - stats.dnf} of {stats.count} attempts ({Math.round(100 * (stats.count - stats.dnf) / stats.count)}%)</p>}
+      {event === '333fm' && <p className="dim">These times measure solution duration. <a href="#/learn?event=333fm">Count solution moves in Learn</a></p>}
+      {data.loading || !stats || (scope === 'event' && !eventSolves) ? (
+        <p className="dim" role="status">Calculating statistics…</p>
+      ) : stats.count === stats.dnf ? (
         <div className="emptystate">
           <h2>Nothing to analyse yet</h2>
           <p>Charts appear after a few finished solves.</p>
@@ -75,21 +84,31 @@ export function InsightsPage() {
           </div>
         </div>
       ) : (
-        insightsBody()
+        <>
+          <Headline values={values} stats={stats} decimals={dec} />
+          {analysis ? insightsBody(stats, analysis) : <p className="dim" role="status">Calculating records and charts…</p>}
+        </>
       )}
     </div>
   )
 
-  function insightsBody() {
+  function insightsBody(stats: ReturnType<typeof sessionStats>, analysis: ReturnType<typeof analyse>) {
+    const { grid, days } = analysis
     return (
       <>
-      <Headline values={values} stats={stats} decimals={dec} />
-      <StatsTables solves={solves} values={values} stats={stats} days={days.length} decimals={dec} />
+      <StatsTables solves={solves} analysis={analysis} stats={stats} days={analysis.dayCount} decimals={dec} />
 
       <section className="section">
         <div className="chart-head">
           <div>
             <h2>Progress</h2>
+            {values.length > 50 && (
+              <select aria-label="Progress range" value={offset ? range : 0} onChange={(e) => setRange(Number(e.target.value))}>
+                <option value={0}>All solves</option>
+                <option value={50}>Last 50</option>
+                {values.length > 500 && <option value={500}>Last 500</option>}
+              </select>
+            )}
           </div>
           <Segmented id="avg" label="Rolling average" value={avgN} onChange={setAvgN} options={AVG_OPTIONS.map((n) => ({ value: n, label: `ao${n}` }))} />
         </div>
@@ -98,11 +117,12 @@ export function InsightsPage() {
           <span><i style={{ background: 'var(--acc)' }} />ao{avgN}</span>
         </div>
         <LineChart
+          key={offset}
           series={[
-            { name: 'single', values, color: 'var(--faint)', dots: true },
-            { name: `ao${avgN}`, values: rolling, color: 'var(--acc)', width: 2.5 },
+            { name: 'single', values: offset ? values.slice(offset) : values, color: 'var(--faint)', dots: true },
+            { name: `ao${avgN}`, values: rolling ? (offset ? rolling.slice(offset) : rolling) : [], color: 'var(--acc)', width: 2.5 },
           ]}
-          xLabel={(i) => `#${i + 1}`}
+          xLabel={(i) => `#${offset + i + 1}`}
           height={260}
         />
       </section>
@@ -110,7 +130,7 @@ export function InsightsPage() {
       <div className="grid2 section">
         <section>
           <h2>Where your times land</h2>
-          <Histogram bins={bins} highlight={stats.current[12] !== DNF ? stats.current[12] : null} />
+          <Histogram bins={analysis.bins} highlight={stats.current[12] !== DNF ? stats.current[12] : null} />
         </section>
         <section>
           <h2>Day by day</h2>
@@ -129,9 +149,8 @@ export function InsightsPage() {
         </section>
       </div>
 
-      <section className="section">
+      {phases && phaseCount != null && <section className="section">
         <h2>Phases</h2>
-        {phases && phaseCount ? (
           <>
             <p className="sub">Averages over your last {phases.count} solves with splits.</p>
             <PhaseBar method={settings.method} splits={phases.means.reduce<number[]>((acc, d) => [...acc, (acc[acc.length - 1] ?? 0) + d], [])} />
@@ -145,12 +164,7 @@ export function InsightsPage() {
               ))}
             </div>
           </>
-        ) : (
-          <div className="empty" style={{ marginTop: 12 }}>
-            No splits yet. Connect a smart cube and it splits each solve into phases.
-          </div>
-        )}
-      </section>
+      </section>}
 
       <div className="grid2 section">
         <section>
@@ -179,7 +193,8 @@ export function InsightsPage() {
           )}
         </section>
       </div>
-      {settings.coach && eventSolves && <CoachSection event={event} solves={eventSolves} />}
+      {event !== '333fm' && !solves.some(s => s.drill) && <CoachSection session={scope === 'session' ? session?.uid ?? String(session?.id) : undefined} event={event} solves={solves} />}
+      <a className="btn" href={'#/learn?event=' + event}>Learn {eventById(event).short}</a>
       </>
     )
   }
@@ -211,10 +226,8 @@ function Headline({ values, stats, decimals }: { values: number[]; stats: Return
 const shortDate = (t: number) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
 
 /** The numbers a cuber checks: every average with its best and when it was set, the session totals, and sub-X counts. */
-function StatsTables({ solves, values, stats, days, decimals }: { solves: Solve[]; values: number[]; stats: ReturnType<typeof sessionStats>; days: number; decimals: 2 | 3 }) {
-  const records = useMemo(() => averageRecords(values), [values])
-  const mid = useMemo(() => median(values), [values])
-  const sub = useMemo(() => subX(values), [values])
+function StatsTables({ solves, analysis, stats, days, decimals }: { solves: Solve[]; analysis: ReturnType<typeof analyse>; stats: ReturnType<typeof sessionStats>; days: number; decimals: 2 | 3 }) {
+  const { records, mid, sub } = analysis
   const plus2 = useMemo(() => solves.filter((s) => s.penalty === '+2').length, [solves])
   const finished = stats.count - stats.dnf
   const session: [string, string][] = [

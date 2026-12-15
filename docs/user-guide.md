@@ -1,6 +1,6 @@
 # User guide
 
-How to time solves, manage sessions, read Insights, use Coach, and move your history in and out. Smart cubes and external timers have their own page: [Smart cubes and timers](smart-cubes.md).
+How to time solves, manage sessions, read Insights, learn and practise, and move your history in and out. Smart cubes and external timers have their own page: [Smart cubes and timers](smart-cubes.md).
 
 ## Timing a solve
 
@@ -19,6 +19,12 @@ The result appears with OK, +2, DNF and delete buttons. Penalties apply straight
 | ← and → | In the solve drawer, move to the newer or older solve |
 
 The arrow next to "Next scramble" goes back to the previous scramble. The copy button copies the current one.
+
+### Motion and performance
+
+In **Settings → Appearance**, enable **Reduce motion** for shorter transitions and immediate statistics updates. Cadence also follows your device’s reduced motion preference.
+
+**Performance mode** reduces motion and shows live times in tenths of a second. Your final result still uses your selected decimal precision. **Settings → Timing → While solving** also lets you show whole seconds or hide the clock during a solve.
 
 ### Typing times in
 
@@ -83,20 +89,38 @@ The solve drawer opens when you click a solve. It shows the date, penalties, the
 
 Insights describes the current session, or every session of the same event with the switch at the top right. The top shows your solve counts, best single, averages and standard deviation. Below that:
 
-- Progress: every single, with a rolling ao5, ao12, ao50 or ao100 drawn over it.
+- Progress shows individual solves and your choice of rolling ao5, ao12, ao50 or ao100. Hover or drag across the chart to inspect a solve. Larger histories offer the last 50 or 500 solves alongside the full history. Averages at the left edge still include earlier solves.
 - Where your times land: how many solves fall in each time bucket. The highlighted bar holds your current ao12.
 - Day by day: the daily mean and best over your last 60 practice days.
 - Phase averages and PBs: phase averages when your solves have splits, and a timeline of personal bests.
 
-## Coach
+## Learn
 
-Coach is off until you turn it on in Settings > Coach. It reads every solve of the current event and names what costs you the most time. It measures you against your own solving, not anyone else's.
+Choose a puzzle in Learn to explore it without switching your timing session. On a phone, use **Browse lessons** to open the list. Each event has a short set of exercises. The 3×3 and one-handed libraries also contain 57 OLL cases and 21 PLL cases.
+
+Use the arrows for one move at a time, or Play for the whole sequence. Reset returns to the example position. Hide moves to test recognition. At the end of the steps, rate three attempts. A miss schedules another review in ten minutes. Each consecutive clean attempt doubles the review interval from one day up to 30 days. Open **Due** to find reviews.
+
+**Save** bookmarks a lesson. Use **Notes** for a reminder. To revisit a particular scramble, open its solve and choose **Practise this scramble**. Saved or practised scrambles are available under Previous scrambles while the original solve exists.
+
+### Layout and extensions
+
+In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply from 1200 × 700 pixels. Compact layouts place extra information below the time. Minimal hides optional panels, Balanced restores the default layout, and Detailed adds more recent results. The smart cube view has its own layout.
+
+In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
+
+Use **Download example** to make a lesson pack. Edit the JSON file, give it a new ID and title, set its event, then choose **Add pack**. The file may contain up to 32 lessons, with up to 10 steps of 500 characters each. Use lowercase letters, digits and hyphens for IDs, starting with a letter or digit. Titles may have up to 60 characters. Keep the file under 64 KB. Only the fields shown in the example are accepted. Each pack targets one of the event IDs in [events.ts](../src/lib/events.ts).
+
+Layouts, tools, lesson packs, progress and notes are stored locally outside solve backups and sync. Export individual packs from Extensions before clearing data.
+
+## Suggested practice
+
+Insights shows practice suggestions when enough evidence is available for the selected session or event. Switch back to the same scope to check progress on a suggestion.
 
 ### What it looks for
 
 Each check runs only once there is enough data to trust.
 
-- **A slow phase.** Needs 60 or more solves with smart cube splits from your current method. Coach compares your last 20 with your best stretch of 20, and flags any phase more than 0.3 s slower. CFOP and Roux splits are never compared, and switching method ends a phase you were working on.
+- **A slow phase.** Needs 60 or more solves with smart cube splits from your current method. Cadence compares your last 20 with your best stretch of 20, and flags any phase more than 0.3 s slower. CFOP and Roux splits are never compared, and switching method ends a phase you were working on.
 - **Slow solves.** Over your last 50 solves (25 at least), how much the solves more than 20% above your median raise your mean.
 - **Warm-up.** Across sittings of 10 solves or more, whether your first 3 solves are slower than the rest. A sitting ends at a break of 10 minutes.
 - **Fatigue.** Across sittings of 30 solves or more, whether your last 10 are slower than the middle.
@@ -105,11 +129,11 @@ Each check runs only once there is enough data to trust.
 
 The finding that would save the most time per solve comes first, with a short drill.
 
-Press Work on this and Coach notes where you started. From then on it shows the before and after, for example `F2L: 10.60 → 9.80 s over 24 solves`, until you press Done with this. The finding you work on syncs with your other settings.
+Press Work on this and Cadence notes where you started. From then on it shows the before and after, for example `F2L: 10.60 → 9.80 s over 24 solves`, until you press Done with this. The finding you work on syncs with your other settings.
 
 ### Drills
 
-On a 3x3 event, a slow F2L, OLL or PLL also gets a Practise this button, and F2L gets Last slot only too. Each opens the timer in drill mode, with scrambles that leave everything before that phase solved:
+On 3×3 and one-handed, a slow F2L, OLL or PLL also gets a Practise this button, and F2L gets Last slot only too. Each opens the timer in drill mode, with scrambles that leave everything before that phase solved:
 
 | Drill | Already solved |
 | --- | --- |
@@ -122,13 +146,9 @@ Scramble with white on top and green in front as usual. The drilled pieces end u
 
 For OLL and PLL, Cases lets you choose which cases come up. OLL cases are grouped by shape, such as Dot, Fish or Small L, and you can turn a whole group on or off. With no case picked, any case can come up.
 
-Drill solves go to their own session, such as `3x3 drills`. Coach, the Coach card and the "All 3x3" view leave them out, so practice never changes your stats. End drill takes you back to the session you were in.
+Drill solves go to their own session, such as `3x3 drills`. Suggested practice and the "All 3x3" view leave them out, so practice never changes your stats. End drill takes you back to the session you were in.
 
 Drill mode belongs to the device it was started on and does not sync. The drill solves themselves do.
-
-### After a break
-
-When you come back after 10 minutes or more, a card sums up the sitting you just finished: how many solves, your mean against your usual, your best, and the top finding. It goes away when you dismiss it or start the next solve.
 
 ## Bringing your history over from csTimer
 

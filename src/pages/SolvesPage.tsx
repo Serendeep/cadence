@@ -14,8 +14,9 @@ import { formatMs, formatSolve } from '../lib/time'
 import { toast } from '../lib/toast'
 import type { Solve } from '../lib/types'
 
-const PAGE = 100
+const PAGE = 50
 
+const timeOfDay = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' })
 const dayKey = (t: number) => new Date(t).toDateString()
 
 /** "Today", "Yesterday", "2 Nov", or "2 Nov 2025" outside the current year. */
@@ -34,7 +35,7 @@ const splitsTitle = (s: Solve) =>
   s.splits && s.splits.length > 1 ? phaseDurations(s.splits).map((d, i) => `${phaseNames(s.splits!.length, s.method)[i]} ${formatMs(d)}`).join(' · ') : undefined
 
 export function SolvesPage() {
-  const { sessions, session, solves, values, stats } = useSessionData()
+  const { sessions, session, solves, values, stats, loading } = useSessionData()
   const settings = useSettings()
   // how many rows to show, remembered per session so switching sessions starts again at one page
   const [paging, setPaging] = useState({ session: session?.id, shown: PAGE })
@@ -44,19 +45,27 @@ export function SolvesPage() {
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [mergeTarget, setMergeTarget] = useState<number | null>(null)
   const counts = useSessionCounts()
-  const ao5 = useMemo(() => rollingAverage(values, 5), [values])
-  const ao12 = useMemo(() => rollingAverage(values, 12), [values])
+  // Include enough history for the oldest visible row's ao12.
+  const offset = Math.max(0, values.length - shown - 11)
+  const windowValues = useMemo(() => values.slice(offset), [values, offset])
+  const ao5 = useMemo(() => rollingAverage(windowValues, 5), [windowValues])
+  const ao12 = useMemo(() => rollingAverage(windowValues, 12), [windowValues])
   const days = useMemo(() => {
     const byDay = new Map<string, number[]>()
-    solves.forEach((s, i) => {
-      const k = dayKey(s.date)
-      byDay.set(k, [...(byDay.get(k) ?? []), values[i]])
-    })
+    // Stop at midnight before the oldest displayed solve. Include the full first day.
+    const oldest = solves[Math.max(0, solves.length - shown)]
+    const start = oldest ? new Date(oldest.date).setHours(0, 0, 0, 0) : 0
+    for (let i = solves.length - 1; i >= 0 && solves[i].date >= start; i--) {
+      const k = dayKey(solves[i].date)
+      const group = byDay.get(k)
+      if (group) group.push(values[i])
+      else byDay.set(k, [values[i]])
+    }
     return new Map([...byDay].map(([k, v]) => [k, { count: v.length, mean: mean(v) }]))
-  }, [solves, values])
-  const rows = useMemo(() => solves.map((s, i) => ({ s, i })).reverse().slice(0, shown), [solves, shown])
+  }, [solves, values, shown])
+  const rows = useMemo(() => solves.slice(-shown).reverse().map((s, index) => ({ s, i: solves.length - index - 1 })), [solves, shown])
   const hasComments = rows.some(({ s }) => s.comment)
-  const openIndex = solves.findIndex((s) => s.id === openId)
+  const openIndex = openId == null ? -1 : solves.findIndex((s) => s.id === openId)
   const open = openIndex >= 0 ? solves[openIndex] : null
   const step = useCallback((delta: number) => setOpenId((id) => solves[solves.findIndex((s) => s.id === id) + delta]?.id ?? id), [solves])
   const dec = settings.decimals
@@ -64,6 +73,7 @@ export function SolvesPage() {
   const importCs = () => (location.hash = '/settings?import')
   const mergeCandidates = sessions.filter((s) => s.id !== session?.id && s.event === session?.event)
   const target = sessions.find((s) => s.id === mergeTarget)
+  if (loading) return <div className="page dim" role="status">Loading session…</div>
   const moreItems = [
     session?.archived
       ? { key: 'unarchive', label: 'Unarchive', onSelect: () => void updateSession(session.id!, { archived: false }) }
@@ -99,7 +109,8 @@ export function SolvesPage() {
             <h1>{session?.name ?? 'Solves'}</h1>
           )}
           <p>
-            {eventById(session?.event ?? '333').name} · {stats.count.toLocaleString()} solves · mean {formatMs(stats.mean, dec)} · best {formatMs(stats.best, dec)}
+            {eventById(session?.event ?? '333').name} · {stats.count.toLocaleString()} {stats.count === 1 ? 'solve' : 'solves'}
+            {stats.count > 0 && <> · mean {formatMs(stats.mean, dec)} · best {formatMs(stats.best, dec)}</>}
           </p>
         </div>
         <div className="actions">
@@ -168,7 +179,8 @@ export function SolvesPage() {
                     layout="position"
                     initial={{ opacity: 0, backgroundColor: 'var(--surface)' }}
                     animate={{ opacity: 1, backgroundColor: 'rgba(0,0,0,0)' }}
-                    exit={{ opacity: 0 }}
+                    exit={{ opacity: 0, scaleY: 0.6 }}
+                    transition={{ duration: 0.14 }}
                     onClick={() => setOpenId(s.id ?? null)}
                     tabIndex={0}
                     title={splitsTitle(s)}
@@ -176,23 +188,23 @@ export function SolvesPage() {
                   >
                     <td className="n idx">{i + 1}</td>
                     <td className={`t lead ${values[i] === stats.best ? 'best' : ''}`}>{formatSolve(s)}</td>
-                    <td className="n">{formatMs(ao5[i], dec)}</td>
-                    <td className="n hide-sm">{formatMs(ao12[i], dec)}</td>
+                    <td className="n">{formatMs(ao5[i - offset], dec)}</td>
+                    <td className="n hide-sm">{formatMs(ao12[i - offset], dec)}</td>
                     {hasComments && <td className="comment hide-sm" style={{ paddingLeft: 32 }}>{s.comment ?? ''}</td>}
-                    <td className="n dim hide-sm">{new Date(s.date).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}</td>
+                    <td className="n dim hide-sm">{timeOfDay.format(s.date)}</td>
                   </motion.tr>,
                 ])}
               </AnimatePresence>
             </tbody>
           </table>
-          <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 16 }}>
-            <span className="dim num" style={{ fontSize: 14 }}>
-              1–{Math.min(shown, solves.length).toLocaleString()} of {solves.length.toLocaleString()}
-            </span>
-            {shown < solves.length && (
-              <button type="button" className="btn" onClick={() => setPaging({ session: session?.id, shown: shown + PAGE })}>Show {PAGE} more</button>
-            )}
-          </div>
+          {shown < solves.length && (
+            <div style={{ display: 'flex', gap: 16, alignItems: 'center', marginTop: 16 }}>
+              <span className="dim num" style={{ fontSize: 14 }}>
+                1–{shown.toLocaleString()} of {solves.length.toLocaleString()}
+              </span>
+              <button type="button" className="btn" onClick={() => setPaging({ session: session?.id, shown: shown + PAGE })}>Show {Math.min(PAGE, solves.length - shown)} more</button>
+            </div>
+          )}
         </>
       )}
 

@@ -1,9 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useMemo, useState } from 'react'
-import { db, ensureSession, onSolveDeleted, sessionSolves } from '../lib/db'
+import { createContext, useContext, useEffect, useState } from 'react'
+import { db, ensureSession, latestSolve } from '../lib/db'
 import { setSettings, useSettings } from '../lib/settings'
 import { sessionStats } from '../lib/stats'
-import { solveValue } from '../lib/time'
+import { emptyHistory, observeHistory } from '../lib/sessionHistory'
+import { toast } from '../lib/toast'
 import type { Session, Solve } from '../lib/types'
 
 export interface SessionData {
@@ -13,12 +14,21 @@ export interface SessionData {
   values: number[]
   stats: ReturnType<typeof sessionStats>
   loading: boolean
+  latest?: Solve
 }
 
 const NO_SOLVES: Solve[] = []
 
 /** The active session, its solves in time order, and their statistics, all live from IndexedDB. */
+export const SessionContext = createContext<SessionData | null>(null)
+
 export function useSessionData(): SessionData {
+  const data = useContext(SessionContext)
+  if (!data) throw new Error('Missing session provider')
+  return data
+}
+
+export function useActiveSession(): SessionData {
   const { sessionId } = useSettings()
   const sessions = useLiveQuery(() => db.sessions.orderBy('order').toArray(), [])
 
@@ -29,21 +39,28 @@ export function useSessionData(): SessionData {
   }, [sessions, sessionId])
 
   const session = sessions?.find((s) => s.id === sessionId)
-  const history = useLiveQuery(() => (session?.id != null ? sessionSolves(session.id) : NO_SOLVES), [session?.id]) ?? NO_SOLVES
-  const [deleted, setDeleted] = useState<ReadonlySet<number>>(() => new Set())
-  useEffect(() => onSolveDeleted((id) => setDeleted((ids) => new Set([...ids, id]))), [])
-  // A large IndexedDB history can take a second to reload; reflect confirmed deletions straight away.
-  const solves = useMemo(
-    () => deleted.size ? history.filter((solve) => solve.id == null || !deleted.has(solve.id)) : history,
-    [history, deleted],
-  )
-  // Once the query catches up, its rows become the sole source of truth again.
-  if (deleted.size && !history.some((solve) => solve.id != null && deleted.has(solve.id))) {
-    setDeleted(new Set())
-  }
-  const values = useMemo(() => solves.map(solveValue), [solves])
-  const stats = useMemo(() => sessionStats(values), [values])
-  return { sessions: sessions ?? [], session, solves, values, stats, loading: !sessions }
+  const id = session?.id
+  // Show the last result before the full IndexedDB read and worker calculation finish.
+  const [preview, setPreview] = useState<Solve>()
+  const [cache, setCache] = useState<{ id: number; history: typeof emptyHistory }>()
+  useEffect(() => {
+    if (id == null) return
+    let active = true
+    void latestSolve(id).then((row) => {
+      if (active) setPreview(row)
+    }).catch(() => { /* The full history reports storage errors. */ })
+    const stop = observeHistory(id, (history) => setCache({ id, history }), (error) => {
+      console.error('Session load failed', error)
+      toast('Could not load session history. Reload to try again.')
+    })
+    return () => {
+      active = false
+      stop()
+    }
+  }, [id])
+  const history = cache?.id === id ? cache?.history : undefined
+  const latest = history ? history.solves.at(-1) : preview?.sessionId === id ? preview : undefined
+  return { sessions: sessions ?? [], session, latest, ...(history ?? emptyHistory), loading: !history }
 }
 
 /** Solve count per session id, live; empty while loading. */

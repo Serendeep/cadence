@@ -13,13 +13,13 @@ export interface DayStat {
 
 const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
-export function byDay(solves: readonly Solve[]): DayStat[] {
+export function byDay(dates: readonly number[], values: readonly number[]): DayStat[] {
   const map = new Map<string, { start: number; vals: number[] }>()
-  for (const s of solves) {
-    const d = new Date(s.date)
+  for (let i = 0; i < dates.length; i++) {
+    const d = new Date(dates[i])
     const k = dayKey(d)
     const e = map.get(k) ?? { start: new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), vals: [] }
-    e.vals.push(solveValue(s))
+    e.vals.push(values[i])
     map.set(k, e)
   }
   return [...map.entries()]
@@ -30,7 +30,7 @@ export function byDay(solves: readonly Solve[]): DayStat[] {
         start,
         count: vals.length,
         mean: ok.length ? ok.reduce((a, b) => a + b, 0) / ok.length : null,
-        best: ok.length ? Math.min(...ok) : null,
+        best: ok.length ? ok.reduce((a, b) => Math.min(a, b)) : null,
       }
     })
     .sort((a, b) => a.start - b.start)
@@ -51,10 +51,10 @@ export function pbHistory(solves: readonly Solve[]): Solve[] {
 }
 
 /** Solve counts by weekday (0 = Monday) and hour. */
-export function practiceGrid(solves: readonly Solve[]): number[][] {
+export function practiceGrid(dates: readonly number[]): number[][] {
   const g = Array.from({ length: 7 }, () => Array<number>(24).fill(0))
-  for (const s of solves) {
-    const d = new Date(s.date)
+  for (const date of dates) {
+    const d = new Date(date)
     g[(d.getDay() + 6) % 7][d.getHours()]++
   }
   return g

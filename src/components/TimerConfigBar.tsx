@@ -33,7 +33,7 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
   const chooseEvent = async (id: string) => {
     const s = data.session
     if (s?.id == null) return
-    if (data.solves.length === 0) return void updateSession(s.id, { event: id })
+    if (!data.loading && data.solves.length === 0) return void updateSession(s.id, { event: id })
     const existing = data.sessions.find((x) => x.event === id)
     const target = existing?.id ?? (await createSession(eventById(id).short, id))
     setSettings({ sessionId: target })

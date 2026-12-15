@@ -48,7 +48,7 @@ All writes go through the functions in `db.ts`.
 
 `src/lib/timerMachine.ts` is a pure reducer. Press, release, tick and cancel events go in, and the next state comes out: idle, holding, ready, inspecting, running or stopped.
 
-`useTimerEngine` feeds it from the keyboard, touch and external timers. It also runs the frame loop that drives the display and the inspection voice. External timers report their own state and the engine mirrors it. A stop packet that carries a time records the solve even if the start packet was lost.
+`useTimerEngine` feeds it from the keyboard, touch and external timers. It schedules ticks for arming and inspection. `TimerDigits` updates a single text node from the running start timestamp. Live mode follows the display refresh rate. Performance mode and whole seconds schedule only the next visible change. Hidden mode schedules no clock updates. External timers report their own state and the engine mirrors it. A stop packet that carries a time records the solve even if the start packet was lost.
 
 ### Timer views
 
@@ -57,7 +57,7 @@ All writes go through the functions in `db.ts`.
 - Both views use `components/TimerConfigBar.tsx` and `components/ScrambleLine.tsx`. Neither imports the timer page.
 - `FocusView` also owns typed entry.
 
-The smart cube view keeps a finished result on screen until the stored history catches up. It clears that temporary result when the session or the latest saved solve changes, so deleting a solve can't bring an old result back.
+Both timer views keep a finished result on screen until the stored history catches up. They clear that temporary result when the session or the latest saved solve changes, so deleting a solve can't bring an old result back.
 
 ## UI ownership
 
@@ -78,7 +78,9 @@ Two rules keep screens independent:
 - Shared UI belongs in `components/`. Importing it from a page ties unrelated screens together.
 - Pages compose these modules directly, without re-exporting them.
 
-`useSessionData` owns session reads and statistics. It hides confirmed local deletions from the visible history straight away, then drops that temporary filter once IndexedDB catches up. Keep this in the hook so the timer and the solve list always agree.
+`useActiveSession` keeps a single active history across page changes. `useSessionData` reads that shared snapshot. `sessionHistory.ts` listens for committed Dexie mutations across tabs, fetches individual changed rows and reloads the session on bulk invalidations. Only chronological appends use incremental statistics. Corrections, deletions and backdated inserts rebuild the aggregates.
+
+`compute.ts` sends calculations for 1,000 or more values to a shared module worker. The worker receives times and optional dates. Smaller datasets and browsers without workers run the same functions locally.
 
 ## Devices
 

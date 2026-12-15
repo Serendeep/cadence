@@ -1,4 +1,5 @@
-import { animate, motion } from 'motion/react'
+import { useSettings } from '../lib/settings'
+import { animate, motion, useReducedMotion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { phaseDurations, phaseNames, type Method } from '../lib/cfop'
 import { DNF, formatMs } from '../lib/time'
@@ -6,18 +7,21 @@ import type { PhaseCount } from '../lib/smartSolve'
 
 /** A time that rolls to its new value instead of jumping. DNF and empty values switch instantly. */
 export function AnimatedTime({ value, decimals = 2 }: { value: number | null; decimals?: 2 | 3 }) {
+  const settings = useSettings()
+  const systemReduced = useReducedMotion()
+  const instant = systemReduced || settings.reducedMotion || settings.performanceMode
   const [shown, setShown] = useState(value)
   const prev = useRef(value)
   useEffect(() => {
     const from = prev.current
     prev.current = value
-    if (value == null || from == null || value === DNF || from === DNF || from === value) {
+    if (instant || value == null || from == null || value === DNF || from === DNF || from === value) {
       setShown(value)
       return
     }
-    const ctl = animate(from, value, { duration: 0.55, ease: [0.2, 0.8, 0.2, 1], onUpdate: setShown })
+    const ctl = animate(from, value, { duration: 0.18, ease: [0.2, 0.8, 0.2, 1], onUpdate: setShown })
     return () => ctl.stop()
-  }, [value])
+  }, [value, instant])
   if (shown == null) return <span className="nil" aria-label="not enough solves">—</span>
   return <>{formatMs(shown, decimals)}</>
 }
@@ -41,7 +45,7 @@ export function PhaseBar({ splits, method, counts, animateIn = true }: { splits:
             style={{ flex: Math.max(v, 1) / total, background: colors[i % colors.length] }}
             initial={animateIn ? { scaleX: 0, opacity: 0 } : false}
             animate={{ scaleX: 1, opacity: 1 }}
-            transition={{ delay: 0.08 * i, duration: 0.45, ease: [0.2, 0.8, 0.2, 1] }}
+            transition={{ delay: 0.025 * i, duration: 0.16, ease: [0.2, 0.8, 0.2, 1] }}
           />
         ))}
       </div>

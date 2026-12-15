@@ -12,6 +12,7 @@ export interface TimerSaveInput {
 }
 
 export interface TimerViewProps {
+  personalBest: boolean
   data: SessionData
   settings: Settings
   drill: DrillMode | null
@@ -19,6 +20,6 @@ export interface TimerViewProps {
   scrambleError: boolean
   onNewScramble: () => void
   onPrevious: () => void
-  save: (r: TimerSaveInput) => void
+  save: (r: TimerSaveInput, onError?: () => void) => void
 }
 

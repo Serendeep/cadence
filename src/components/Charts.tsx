@@ -57,12 +57,15 @@ interface LineChartProps {
 /** Times over solves. Y in seconds with round ticks; DNFs are skipped; gaps stay gaps. */
 export function LineChart({ series, height = 220, xLabel = (i) => String(i + 1), marks = [] }: LineChartProps) {
   const [ref, width] = useWidth()
-  const [hover, setHover] = useState<number | null>(null)
   const n = Math.max(0, ...series.map((s) => s.values.length))
-  const finite = series.flatMap((s) => s.values.filter((v): v is number => v != null && v !== DNF))
-  if (!n || !finite.length) return <div className="empty">No finished solves to draw yet.</div>
-  // clip the long tail so one 2-minute disaster does not flatten everything else
-  const sorted = [...finite].sort((a, b) => a - b)
+  // Numeric sorting avoids allocating a second array of boxed values on large histories.
+  const numbers = new Float64Array(series.reduce((sum, s) => sum + s.values.length, 0))
+  let count = 0
+  for (const s of series) {
+    for (const v of s.values) if (v != null && v !== DNF) numbers[count++] = v
+  }
+  if (!count) return <div className="empty">No finished solves to draw yet.</div>
+  const sorted = numbers.subarray(0, count).sort()
   const top = sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * 0.98))]
   // one solve, or all the same time, still needs a range around it, or every tick reads the same
   const [lo, hi] = sorted[0] === top ? [sorted[0] * 0.9, top * 1.1] : [sorted[0], top]
@@ -95,27 +98,32 @@ export function LineChart({ series, height = 220, xLabel = (i) => String(i + 1),
   }
 
   const dots = (vals: (number | null)[]): number[] => {
-    const all = vals.flatMap((v, i) => (v == null || v === DNF ? [] : [i]))
-    if (!dense) return all
-    const extremes = new Map<number, [number, number]>()
-    for (const i of all) {
-      const c = column(i)
-      const e = extremes.get(c)
-      if (!e) extremes.set(c, [i, i])
-      else extremes.set(c, [vals[i]! < vals[e[0]]! ? i : e[0], vals[i]! > vals[e[1]]! ? i : e[1]])
+    const out: number[] = []
+    let low = -1
+    let high = -1
+    const flush = () => {
+      if (low >= 0) out.push(low)
+      if (high !== low) out.push(high)
     }
-    return [...extremes.values()].flatMap(([a, b]) => (a === b ? [a] : [a, b]))
-  }
-
-  const onMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect()
-    const i = Math.round(((e.clientX - r.left - PAD.l) / iw) * (n - 1))
-    setHover(i >= 0 && i < n ? i : null)
+    for (let i = 0; i < vals.length; i++) {
+      const v = vals[i]
+      if (v == null || v === DNF) continue
+      if (!dense) out.push(i)
+      else if (low === -1 || column(low) !== column(i)) {
+        flush()
+        low = high = i
+      } else {
+        if (v < vals[low]!) low = i
+        if (v > vals[high]!) high = i
+      }
+    }
+    flush()
+    return out
   }
 
   return (
     <div ref={ref} style={{ position: 'relative' }}>
-      <svg className="chart" width={width} height={height} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img" aria-label="Times over solves">
+      <svg className="chart" width={width} height={height} role="img" aria-label="Times over solves">
         {yt.map((v) => (
           <g key={v}>
             <line className="grid" x1={PAD.l} x2={width - PAD.r} y1={y(v)} y2={y(v)} />
@@ -132,29 +140,54 @@ export function LineChart({ series, height = 220, xLabel = (i) => String(i + 1),
         ))}
         {series.map((s) =>
           s.dots ? (
-            <g key={s.name} fill={s.color}>
-              {dots(s.values).map((i) => (
-                <circle key={i} cx={x(i)} cy={y(s.values[i]!)} r={n > 300 ? 1.2 : 2} />
-              ))}
-            </g>
+            <path
+              key={s.name}
+              d={dots(s.values).map((i) => `M${x(i).toFixed(1)},${y(s.values[i]!).toFixed(1)}h0`).join('')}
+              stroke={s.color}
+              strokeLinecap="round"
+              strokeWidth={n > 300 ? 2.4 : 4}
+            />
           ) : (
-            <motion.path
+            <path
               key={s.name}
               d={path(s.values)}
               fill="none"
               stroke={s.color}
               strokeWidth={s.width ?? 2}
               strokeLinejoin="round"
-              initial={{ pathLength: 0 }}
-              animate={{ pathLength: 1 }}
-              transition={{ duration: 0.9, ease: [0.2, 0.8, 0.2, 1] }}
+              className="chart-line"
             />
           ),
         )}
-        {hover != null && <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={PAD.t + ih} stroke="var(--dim)" strokeWidth={1} />}
       </svg>
-      {hover != null && (
-        <div className="tooltip" style={{ left: Math.min(width - 150, x(hover) + 10), top: 8 }}>
+      <ChartCursor series={series} n={n} x={x} y={y} xLabel={xLabel} width={width} height={height} />
+    </div>
+  )
+}
+
+/** Moving the crosshair never sorts the data or rebuilds the SVG series. */
+function ChartCursor({ series, n, x, y, xLabel, width, height }: {
+  series: Series[]; n: number; x: (i: number) => number; y: (v: number) => number
+  xLabel: (i: number) => string; width: number; height: number
+}) {
+  const [index, setIndex] = useState<number | null>(null)
+  const hover = index == null ? null : Math.min(index, n - 1)
+  const move = (e: React.PointerEvent<HTMLDivElement>) => {
+    const left = e.currentTarget.getBoundingClientRect().left
+    const ratio = (e.clientX - left - PAD.l) / (width - PAD.l - PAD.r)
+    setIndex(ratio >= 0 && ratio <= 1 ? Math.round(ratio * (n - 1)) : null)
+  }
+  return (
+    <div className="chart-cursor" onPointerMove={move} onPointerDown={move} onPointerLeave={() => setIndex(null)}>
+      {hover != null && <>
+        <svg width={width} height={height} aria-hidden>
+          <line x1={x(hover)} x2={x(hover)} y1={PAD.t} y2={height - PAD.b} stroke="var(--dim)" />
+          {series.map((s) => {
+            const v = s.values[hover]
+            return v != null && v !== DNF && <circle key={s.name} cx={x(hover)} cy={y(v)} r={4} fill={s.color} stroke="var(--bg)" strokeWidth={2} />
+          })}
+        </svg>
+        <div className="tooltip" style={{ transform: `translateX(${Math.min(width - 135, x(hover) + 10)}px)`, top: 8 }}>
           <div className="dim">{xLabel(hover)}</div>
           {series.map((s) => (
             <div key={s.name} className="num">
@@ -162,7 +195,7 @@ export function LineChart({ series, height = 220, xLabel = (i) => String(i + 1),
             </div>
           ))}
         </div>
-      )}
+      </>}
     </div>
   )
 }
@@ -202,7 +235,7 @@ export function Histogram({ bins, highlight, height = 200 }: { bins: { from: num
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               style={{ transformOrigin: `0px ${PAD.t + ih}px` }}
-              transition={{ delay: i * 0.015, duration: 0.4 }}
+              transition={{ delay: Math.min(i * 0.006, 0.08), duration: 0.16 }}
             >
               <title>{`${secs(b.from)}–${secs(b.to)} s: ${b.count}`}</title>
             </motion.rect>

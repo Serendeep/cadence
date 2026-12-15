@@ -12,6 +12,7 @@ export type TimerUpdate = 'live' | 'seconds' | 'hidden'
 /** The finding the solver chose to work on, with its metric when they started, so Coach can show before and after. */
 export interface CoachFocus {
   kind: FindingKind
+  session?: string
   event: string
   since: number
   baseline: number
@@ -29,6 +30,8 @@ export interface DrillMode {
 }
 
 export interface Settings {
+  reducedMotion: boolean
+  performanceMode: boolean
   theme: ThemeName
   inspection: boolean
   inspectionVoice: Voice
@@ -44,7 +47,6 @@ export interface Settings {
   shareDiagnostics: boolean
   trackRotations: boolean
   keepAwake: boolean
-  coach: boolean
   coachFocus: CoachFocus | null
   drill: DrillMode | null
   /** Whether the timer's side panel shows the open session or every session of its event */
@@ -52,6 +54,8 @@ export interface Settings {
 }
 
 const DEFAULTS: Settings = {
+  reducedMotion: false,
+  performanceMode: false,
   theme: 'system',
   inspection: false,
   inspectionVoice: 'male',
@@ -65,7 +69,6 @@ const DEFAULTS: Settings = {
   shareDiagnostics: false,
   trackRotations: true,
   keepAwake: true,
-  coach: false,
   coachFocus: null,
   drill: null,
   sideScope: 'session',
@@ -140,11 +143,5 @@ export function subscribeSettings(l: () => void): () => void {
 }
 
 export function useSettings(): Settings {
-  return useSyncExternalStore(
-    (l) => {
-      listeners.add(l)
-      return () => listeners.delete(l)
-    },
-    getSettings,
-  )
+  return useSyncExternalStore(subscribeSettings, getSettings)
 }

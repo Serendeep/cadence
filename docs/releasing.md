@@ -44,14 +44,32 @@ Two GitHub workflows handle the desktop apps:
 - `desktop` checks macOS packaging on branch pushes.
 - `release` builds Windows, macOS and Linux from tags.
 
-To cut a release:
+### Cut a release with Release Please
+
+Merge the changes into `main` using conventional commit titles. Include solver-facing notes in `src/lib/changelog.ts` for the expected version. The in-app notes are separate from the generated GitHub changelog.
+
+Run these commands from Bash with GitHub CLI signed in to an account with repository write access. The token passes through standard input.
 
 ```bash
-npm version patch       # or minor; commits and tags vX.Y.Z
-git push --follow-tags
+release_cadence() {
+  gh auth token | npx --yes release-please@17.12.1 "$@" \
+    --repo-url=Serendeep/cadence --target-branch=main --token=/dev/stdin
+}
+
+release_cadence release-pr --dry-run
+release_cadence release-pr
 ```
 
-The `release` workflow runs the tests, builds all three platforms and uploads them to a draft release on GitHub. Installed apps see the update only once you publish the draft, so first check that every platform's files are attached.
+Check the proposed version, package lock, manifest and changelog in the release PR. Merge it with its generated title and body intact. Then run the following commands.
+
+```bash
+release_cadence github-release --dry-run
+release_cadence github-release
+```
+
+The root package in `release-please-config.json` requests a draft release and immediate tag creation. The tag starts the existing `release` workflow. The manifest tracks the version and the bootstrap commit marks the last manual tag, v0.1.7.
+
+Verify that the tag points at the merged release commit and the workflow finishes on all three platforms. Check the draft assets against the table below, including the blockmaps and all three update manifests. Publish only the new draft after verification. Web deployment remains separate.
 
 ### What each platform gets
 
