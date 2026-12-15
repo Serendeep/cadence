@@ -150,7 +150,7 @@ export function InsightsPage() {
         </section>
       </div>
 
-      {phases && phaseCount != null && (phaseCount !== 4 || ['333', '333oh'].includes(event)) && <section className="section">
+      {phases && phaseCount != null && !isBlind(event) && (phaseCount !== 4 || ['333', '333oh'].includes(event)) && <section className="section">
         <h2>Phases</h2>
           <>
             <p className="sub">Averages over your last {phases.count} solves with splits.</p>

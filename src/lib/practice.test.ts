@@ -33,10 +33,10 @@ test('periods use local days, omit drills and other events, and separate blind a
   const rows = [-56, -55, -28, -27, 0].map(day => attempt('333bf', day))
   rows[3].penalty = 'dnf'
   rows[4].penalty = '+2'
-  const result = practice('333bf', [...rows.map(s => ({ ...s, memoMs: 4000 })), attempt('333'), { ...attempt('333bf'), drill: 'pll' }])
+  const result = practice('333bf', [...rows.map(s => ({ ...s, splits: [4000, 10000] })), attempt('333'), { ...attempt('333bf'), drill: 'pll' }])
   expect(result?.prior).toMatchObject({ attempts: 2, finished: 2 })
   expect(result?.recent).toMatchObject({ attempts: 2, finished: 1, memo: 4000, execution: 6000, mean: 12000 })
-  expect(practice('333bf', [{ ...rows[4], memoMs: 10001 }])?.all.recorded).toBe(0)
+  expect(practice('333bf', [{ ...rows[4], splits: [10001, 10000] }])?.all.recorded).toBe(0)
 })
 
 test('blind failures still have a denominator and a practice goal', () => {
@@ -46,9 +46,10 @@ test('blind failures still have a denominator and a practice goal', () => {
 
 test('FMC compares only explicit completed scores', () => {
   const row = attempt('333fm')
-  const rows = [0, 4.5, 28, 29, 30, 33].map(fmcMoves => ({ ...row, fmcMoves }))
+  const scored = (n: number) => ({ ...row, solution: 'x Rw2 ' + 'U '.repeat(n - 1) })
+  const rows = [{ ...row, solution: 'R bad' }, { ...row, solution: 'y' }, ...[28, 29, 30, 33].map(scored)]
   expect(practice('333fm', rows)?.suggestion).toBeUndefined()
-  const report = practice('333fm', [...rows, { ...row, fmcMoves: 35 }, row, { ...row, fmcMoves: 5, penalty: 'dnf' }])
+  const report = practice('333fm', [...rows, scored(35), row, { ...scored(5), penalty: 'dnf' }])
   expect(report?.all).toMatchObject({ best: 28, scored: 5, meanMoves: 31 })
   expect(report?.suggestion?.href).toBe('#/learn?event=333fm&lesson=cancel')
 })

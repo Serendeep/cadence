@@ -4,12 +4,18 @@ import { median } from './stats'
 import { formatMs, solveValue } from './time'
 import type { Solve } from './types'
 
-// Keep optional event data separate until older histories have scores and memo times.
-type Attempt = Solve & { memoMs?: number; fmcMoves?: number }
+type Attempt = Solve & { solution?: string }
 
+// Only explicit FMC notation can supply a score. A smart cube move log is not a solution.
 function score(s: Attempt) {
-  const moves = s.fmcMoves
-  return s.penalty !== 'dnf' && moves != null && Number.isInteger(moves) && moves > 0 ? moves : null
+  if (s.event !== '333fm' || s.penalty === 'dnf' || !s.solution || s.solution.length > 2000) return null
+  let moves = 0
+  for (const token of s.solution.trim().split(/\s+/)) {
+    if (/^[xyz][2']?$/.test(token)) continue
+    if (!/^[URFDLB]w?[2']?$/.test(token)) return null
+    moves++
+  }
+  return moves || null
 }
 
 function summary(rows: readonly Attempt[]) {
@@ -25,10 +31,10 @@ function summary(rows: readonly Attempt[]) {
       moves += n
       best = Math.min(best, n)
     }
-    if (s.memoMs != null && s.memoMs > 0 && s.memoMs < s.time) {
+    if (isBlind(s.event) && s.splits?.length === 2 && s.splits[1] === s.time && s.splits[0] > 0 && s.splits[0] < s.time) {
       recorded++
-      memo += s.memoMs
-      execution += s.time - s.memoMs
+      memo += s.splits[0]
+      execution += s.time - s.splits[0]
     }
   }
   return {
@@ -50,7 +56,11 @@ function suggestion(event: string, rows: Attempt[]) {
     return lesson && { evidence, goal, title: lesson.title, href: `#/learn?event=${event}&lesson=${id}` }
   }
   if (event === '333fm') {
-    const scores = rows.map(score).filter(n => n != null).slice(-5)
+    const scores: number[] = []
+    for (let i = rows.length - 1; i >= 0 && scores.length < 5; i--) {
+      const moves = score(rows[i])
+      if (moves != null) scores.push(moves)
+    }
     if (scores.length < 5) return
     const mid = median(scores)!
     const high = scores.filter(n => n >= mid + 3).length
