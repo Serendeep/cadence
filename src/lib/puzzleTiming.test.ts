@@ -12,6 +12,7 @@ const blind = { ...old, event: '333bf', splits: [20000, 60000] }
 
 test('face and wide half turns each cost one, rotations cost zero', async () => {
   expect(parseSolution("  Rw2\nU' x2 y z' ")).toEqual({ solution: "Rw2 U' x2 y z'", count: 2 })
+  expect(parseSolution("Rw2' U2' x2'")).toEqual({ solution: 'Rw2 U2 x2', count: 2 })
   for (const bad of ['', 'x y', 'R3', 'R2x', "U''", 'R (U)2', 'R XY', 'R '.repeat(1001)]) expect(parseSolution(bad)).toBeNull()
   expect(await solvesScramble('U R', "R' U' x")).toBe(true)
   expect(await solvesScramble('U R', 'R U')).toBe(false)

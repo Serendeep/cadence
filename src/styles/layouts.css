@@ -38,7 +38,9 @@
   gap: 14px;
   justify-items: center;
   overflow: auto;
-  max-height: 48vh;
+  max-height: max(48dvh, 100dvh - 380px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
   width: 220px;
 }
 .side.widget-group:has(.large) { width: 270px; }
@@ -63,6 +65,7 @@
 .widget-group .large .twisty-host { height: 190px; }
 .widget-group .timer-tools, .widget-group .sidefoot { margin-top: 0; }
 .widget-group .sidefoot { gap: 6px 12px; justify-content: center; }
+.widget-group.below section:not(.large):has(.timer-tools) { width: min(100%, 380px); }
 .widget-group.below ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; }
 .widget-group.below li { gap: 4px; }
 .widget-group.below .idx { width: auto; }

@@ -10,7 +10,7 @@ import { SettingsPage } from './pages/SettingsPage'
 import { Dialog } from './components/Dialog'
 import { SolvesPage } from './pages/SolvesPage'
 import { TimerPage } from './pages/TimerPage'
-import { setSolving, useSolving } from './lib/solving'
+import { setSolving, useSolving, whenNotSolving } from './lib/solving'
 import { updateAction, updateMessage, useUpdate } from './lib/updates'
 import { useSync } from './lib/sync'
 import { SessionContext, useActiveSession } from './hooks/useSessionData'
@@ -66,7 +66,7 @@ export default function App() {
   const sync = useSync()
   const [route, setRoute] = useState<Route>(readRoute)
   const [focused, setFocused] = useState(false)
-  const base = useExtensions()
+  const base = useExtensions(session.session?.event)
   useTheme(base ?? settings.theme)
   useNotices()
 
@@ -95,7 +95,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion={quiet ? 'always' : 'user'}>
       <div className={`shell ${focused ? 'focused' : ''}`}>
-        <nav className="rail chrome" aria-label="Main">
+        <nav inert={focused} className="rail chrome" aria-label="Main">
           <div className="mark"><Mark /></div>
           {ROUTES.map((r) => (
             <button key={r.id} type="button" className="navbtn" aria-current={route === r.id ? 'page' : undefined} aria-label={r.label} title={r.label}
@@ -178,7 +178,7 @@ const NOTICE_DELAY_MS = 8000
 function useNotices() {
   useEffect(() => {
     const check = () => {
-      if (document.visibilityState === 'visible') void checkNotices()
+      if (document.visibilityState === 'visible') whenNotSolving(checkNotices)
     }
     const id = window.setTimeout(check, NOTICE_DELAY_MS)
     document.addEventListener('visibilitychange', check)

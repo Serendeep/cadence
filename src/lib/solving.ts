@@ -6,7 +6,7 @@ export const useSolving = () => useSyncExternalStore(
   (fn) => { listeners.add(fn); return () => { listeners.delete(fn) } },
   () => solving,
 )
-let waiting: (() => void)[] = []
+let waiting = new Set<() => void>()
 
 /** The timer screens report whether a solve (or its inspection) is under way. */
 export function setSolving(active: boolean): void {
@@ -14,12 +14,14 @@ export function setSolving(active: boolean): void {
   listeners.forEach(fn => fn())
   if (active) return
   const ready = waiting
-  waiting = []
+  waiting = new Set()
   ready.forEach((run) => run())
 }
 
 /** Runs `run` now, or once the current solve ends, so nothing pops up mid-solve. */
 export function whenNotSolving(run: () => void): void {
-  if (solving) waiting = [...waiting, run]
+  if (solving) waiting.add(run)
   else run()
 }
+
+export const waitForIdle = () => new Promise<void>(resolve => whenNotSolving(resolve))

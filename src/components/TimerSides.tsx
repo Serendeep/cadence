@@ -49,6 +49,7 @@ export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves
 
   function content(slot: Widget, large: boolean) {
     if (slot === 'extensions') return <TimerTools key={session?.id} values={values} event={event} scramble={scramble} round={round} scores={scores ?? []} begin={begin} />
+    if (slot === 'preview' && busy) return null
     if (slot === 'preview' && event === 'clock') return scramble && <ClockDials key={scramble} scramble={scramble} />
     if (slot === 'preview') return !isBlind(event) && scramble && <Preview event={event} scramble={scramble} large={large} />
     if (slot === 'goals') {

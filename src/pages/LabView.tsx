@@ -7,7 +7,6 @@ import { disconnectCube, markCubeSolved, onCubeMove, onCubeOrientation, resetCub
 import { diag } from '../lib/diag'
 import { isBlind } from '../lib/events'
 import { setSettings } from '../lib/settings'
-import { setSolving } from '../lib/solving'
 import { rouxProgress } from '../lib/roux'
 import { finishSolve, newTracker, resetTracker, scrambleHint, solveOpen, trackMove, type SmartFinish, type Tracker, phaseCounts } from '../lib/smartSolve'
 import { createRotationDetector, solverFrame, timeline } from '../lib/rotations'
@@ -38,7 +37,7 @@ function cfopProgress(cube: CubeState): number {
   return best
 }
 
-export function LabView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save }: TimerViewProps) {
+export function LabView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save, onFocusChange }: TimerViewProps) {
   const devices = useDevices()
   const screen = useScreen()
   const { layouts } = useWorkshop()
@@ -167,8 +166,8 @@ export function LabView({ data, settings, personalBest, drill, scramble, scrambl
 
   useEffect(() => onCubeMove(onMove), [onMove])
   const busy = (tracker != null && solveOpen(tracker)) || inspStart != null
-  useEffect(() => setSolving(busy), [busy])
-  useEffect(() => () => setSolving(false), [])
+  useEffect(() => onFocusChange(busy), [busy, onFocusChange])
+  useEffect(() => () => onFocusChange(false), [onFocusChange])
   useEffect(() => {
     if (!settings.trackRotations) return
     return onCubeOrientation((q) => {
@@ -284,8 +283,8 @@ export function LabView({ data, settings, personalBest, drill, scramble, scrambl
           Disconnect
         </button>
         <span style={{ flex: 1 }} />
-        <TimerConfigBar data={data} settings={settings} />
-        {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
+        {!busy && <TimerConfigBar data={data} settings={settings} />}
+        {!busy && drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
       </div>
 
       <div className="cube3d">

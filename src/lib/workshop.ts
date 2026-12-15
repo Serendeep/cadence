@@ -1,5 +1,5 @@
-import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
-import type { Layout, Screen } from './layouts'
+import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { validateLayout, type Layout, type Screen } from './layouts'
 import { knownEvents, EVENTS, PACK_EVENTS } from './events'
 import { toast } from './toast'
 import type { Extra } from './extensions'
@@ -45,6 +45,8 @@ export interface Preferences {
   autoUpdate: boolean
   extras: Extra[]
   themePack?: string
+  themes?: Record<string, string>
+  hiddenPacks?: string[]
   practice?: { id: string; sessionId: number }
   bpm: number
   seconds: number
@@ -72,7 +74,7 @@ const subscribe = (notify: () => void) => {
   return () => { listeners.delete(notify) }
 }
 const key = 'cadence:workshop:1'
-const defaults: Preferences = { layouts: {}, enabled: {}, packs: [], community: [], autoUpdate: false, extras: [], bpm: 80, seconds: 20, average: 25 }
+const defaults: Preferences = { layouts: {}, enabled: {}, packs: [], community: [], autoUpdate: false, extras: [], hiddenPacks: [], themes: {}, bpm: 80, seconds: 20, average: 25 }
 let preferences: Preferences
 export function clearWorkshop() {
   preferences = defaults
@@ -80,8 +82,46 @@ export function clearWorkshop() {
   localStorage.removeItem(key)
   for (const event of knownEvents) localStorage.removeItem('cadence:reviews:' + event.id)
 }
-export const getWorkshop = () => preferences ??= read<Preferences>(key, defaults)
+const record = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const slug = (v: unknown) => typeof v === 'string' && /^[a-z0-9][a-z0-9-]{0,39}$/.test(v)
+
+// Recover independent settings even when a previous write left a malformed field.
+export function readWorkshop(): Preferences {
+  const p = read(key, defaults)
+  const layouts: Preferences['layouts'] = {}
+  if (record(p.layouts)) for (const [id, layout] of Object.entries(p.layouts)) {
+    try { layouts[id] = validateLayout(layout) } catch { /* use the preset for this puzzle */ }
+  }
+  const enabled: Preferences['enabled'] = {}
+  if (record(p.enabled)) for (const [event, flags] of Object.entries(p.enabled)) {
+    if (record(flags)) enabled[event] = Object.fromEntries(Object.entries(flags).filter(([k, v]) => Object.hasOwn(tools, k) && typeof v === 'boolean'))
+  }
+  const packs = Array.isArray(p.packs) ? p.packs.filter(pack => slug(pack?.id) && Array.isArray(pack.lessons) &&
+    pack.lessons.length && pack.lessons.every(l => l && Array.isArray(l.steps))) : []
+  const extras = Array.isArray(p.extras) ? p.extras.filter(x => slug(x?.id) && (x.kind === 'theme'
+    ? typeof x.accent === 'string' && /^#[0-9a-f]{6}$/i.test(x.accent) && ['graphite', 'paper'].includes(x.base)
+    : x.kind === 'puzzle' && (x.generator === true || Array.isArray(x.scrambles) && x.scrambles.length))) : []
+  const installed = (id: string) => packs.some(pack => pack.id === id)
+  const theme = (id?: string) => extras.some(x => x.kind === 'theme' && x.id === id)
+  const numeric = (name: 'bpm' | 'seconds' | 'average', min: number, max: number) =>
+    Number.isInteger(p[name]) && p[name] >= min && p[name] <= max ? p[name] : defaults[name]
+  return {
+    layouts, enabled, packs, extras, autoUpdate: p.autoUpdate === true,
+    bpm: numeric('bpm', 30, 240), seconds: numeric('seconds', 1, 3600), average: numeric('average', 3, 1000),
+    community: Array.isArray(p.community) ? p.community.filter(installed) : [],
+    hiddenPacks: Array.isArray(p.hiddenPacks) ? p.hiddenPacks.filter(installed) : [],
+    themePack: theme(p.themePack) ? p.themePack : undefined,
+    themes: record(p.themes) ? Object.fromEntries(Object.entries(p.themes).filter(([, id]) => theme(id))) : {},
+    practice: Number.isSafeInteger(p.practice?.sessionId) && extras.some(x => x.kind === 'puzzle' && x.id === p.practice?.id) ? p.practice : undefined,
+  }
+}
+export const getWorkshop = () => preferences ??= readWorkshop()
 export const useWorkshop = () => useSyncExternalStore(subscribe, getWorkshop)
+
+export function useLessonPacks() {
+  const { packs, hiddenPacks } = useWorkshop()
+  return useMemo(() => packs.filter(p => !hiddenPacks?.includes(p.id)), [packs, hiddenPacks])
+}
 
 // Restores must surface storage errors before publishing the new preferences.
 export function replaceWorkshop(next: Preferences) {

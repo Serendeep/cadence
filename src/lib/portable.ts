@@ -1,4 +1,5 @@
 import { validateExtension } from './extensions'
+import { parsePack, resolveLesson, type Pack } from './lessons'
 import { validateLayout } from './layouts'
 import { knownEvents } from './events'
 import { isObj, solveKey } from './importExport'
@@ -48,7 +49,7 @@ function integer(n: unknown, min: number, max = Number.MAX_SAFE_INTEGER) {
 export async function validatePortable(value: unknown): Promise<Portable> {
   check(isObj(value) && isObj(value.preferences) && isObj(value.reviews) && isObj(value.scrambles))
   const p = value.preferences
-  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'community', 'extras', 'themePack', 'autoUpdate', 'bpm', 'seconds', 'average'].includes(k)))
+  check(Object.keys(p).every(k => ['layouts', 'enabled', 'packs', 'community', 'extras', 'themePack', 'themes', 'hiddenPacks', 'autoUpdate', 'bpm', 'seconds', 'average'].includes(k)))
   check(integer(p.bpm, 30, 240) && integer(p.seconds, 1, 3600) && integer(p.average, 3, 1000))
   check(isObj(p.layouts) && isObj(p.enabled) && Array.isArray(p.packs))
   for (const [key, layout] of Object.entries(p.layouts)) {
@@ -61,6 +62,29 @@ export async function validatePortable(value: unknown): Promise<Portable> {
     check((event === 'all' || events.has(event)) && isObj(flags))
     for (const [tool, enabled] of Object.entries(flags)) check(Object.hasOwn(tools, tool) && typeof enabled === 'boolean')
   }
+  const extras = p.extras ?? []
+  const community = p.community ?? []
+  check(Array.isArray(extras) && Array.isArray(community) && extras.length + p.packs.length <= 32)
+  const ids = new Set<string>()
+  const lessonPacks = new Map<string, Pack>()
+  if (p.packs.length || extras.length) {
+    for (const list of [p.packs, extras]) for (const entry of list) {
+      const item = await validateExtension(JSON.stringify(entry))
+      check(('lessons' in item) === (list === p.packs) && !ids.has(item.id))
+      ids.add(item.id)
+      if ('lessons' in item) lessonPacks.set(item.id, item)
+    }
+  }
+  check(community.length <= 32 && community.every(id => lessonPacks.has(id)))
+  if (community.length) {
+    const { catalogue } = await import('./catalogue')
+    check(community.every(id => catalogue.some(entry => entry.pack.id === id)))
+  }
+  check(p.hiddenPacks === undefined || (Array.isArray(p.hiddenPacks) && p.hiddenPacks.every(id => lessonPacks.has(id))))
+  check(p.themes === undefined || (isObj(p.themes) && Object.entries(p.themes).every(([event, id]) =>
+    events.has(event) && extras.some(item => item.id === id && item.kind === 'theme'))))
+  check(p.themePack === undefined || extras.some(item => item.id === p.themePack && item.kind === 'theme'))
+  check(p.autoUpdate === undefined || typeof p.autoUpdate === 'boolean')
   for (const [event, entries] of Object.entries(value.reviews)) {
     check(events.has(event) && isObj(entries))
     for (const [id, r] of Object.entries(entries)) {
@@ -74,39 +98,31 @@ export async function validatePortable(value: unknown): Promise<Portable> {
         r.collections.every(item => typeof item === 'string' && item.length <= 40)))
       if (r.variants !== undefined) {
         check(Array.isArray(r.variants))
-        const { validatePack } = await import('./packMoves')
+        const { validatePack, startingMoves } = await import('./packMoves')
+        let setup: string | undefined = ''
+        if (event === 'sq1') {
+          // A slice may be legal only after the lesson setup. Removed packs leave notes behind.
+          const [packId, lessonId] = id.split('/')
+          const pack = lessonPacks.get(packId)
+          const lesson = pack?.lessons.find(item => item.id === lessonId)
+          const item = pack?.event === event && lesson ? resolveLesson(pack, lesson) :
+            (await import('./curriculum')).curriculum(event).flatMap(path => path.items).find(item => item.id === id)
+          setup = item && startingMoves(item)
+        }
         for (const alg of r.variants) {
           check(typeof alg === 'string')
-          await validatePack(JSON.stringify({
+          const raw = JSON.stringify({
             version: 2, id: 'variant', title: 'Variant', event,
-            lessons: [{ id: 'check', title: 'Variant', steps: ['Check moves.'], setup: '', alg }],
-          }))
+            lessons: [{ id: 'check', title: 'Variant', steps: ['Check moves.'], setup, alg }],
+          })
+          if (setup === undefined) parsePack(raw)
+          else await validatePack(raw)
         }
       }
       for (const n of [r.streak, r.tries, r.due, r.step, r.opened]) check(n === undefined || integer(n, 0))
     }
   }
   for (const [id, key] of Object.entries(value.scrambles)) check(/^solve-\d+$/.test(id) && typeof key === 'string')
-  const extras = p.extras ?? []
-  const community = p.community ?? []
-  check(Array.isArray(extras) && Array.isArray(community) && extras.length + p.packs.length <= 32)
-  const ids = new Set<string>()
-  const lessonIds = new Set<string>()
-  if (p.packs.length || extras.length) {
-    for (const list of [p.packs, extras]) for (const entry of list) {
-      const item = await validateExtension(JSON.stringify(entry))
-      check(('lessons' in item) === (list === p.packs) && !ids.has(item.id))
-      ids.add(item.id)
-      if ('lessons' in item) lessonIds.add(item.id)
-    }
-  }
-  check(community.length <= 32 && community.every(id => lessonIds.has(id)))
-  if (community.length) {
-    const { catalogue } = await import('./catalogue')
-    check(community.every(id => catalogue.some(entry => entry.pack.id === id)))
-  }
-  check(p.themePack === undefined || extras.some(item => item.id === p.themePack && item.kind === 'theme'))
-  check(p.autoUpdate === undefined || typeof p.autoUpdate === 'boolean')
   return value as unknown as Portable
 }
 
@@ -135,7 +151,10 @@ export function restorePortable(data: Portable, solves: Solve[]) {
     const extras = [...current.extras.filter(keep), ...(saved.extras ?? [])]
     check(packs.length + extras.length <= 32)
     const community = [...new Set([...current.community.filter(id => !imported.has(id)), ...(saved.community ?? [])])]
-    replaceWorkshop({ ...current, ...saved, layouts: { ...current.layouts, ...saved.layouts },
+    const themePack = saved.themePack ?? (current.themePack && !imported.has(current.themePack) ? current.themePack : undefined)
+    const themes = Object.fromEntries(Object.entries(current.themes ?? {}).filter(([, id]) => !imported.has(id)))
+    const hiddenPacks = [...(current.hiddenPacks ?? []).filter(id => !imported.has(id)), ...(saved.hiddenPacks ?? [])]
+    replaceWorkshop({ ...current, ...saved, themePack, themes: { ...themes, ...saved.themes }, hiddenPacks, layouts: { ...current.layouts, ...saved.layouts },
       enabled: { ...current.enabled, ...saved.enabled }, packs, extras, community, autoUpdate: current.autoUpdate,
       practice: current.practice && keep(current.practice) ? current.practice : undefined })
   } catch (error) {

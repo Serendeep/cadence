@@ -6,10 +6,11 @@ import { toast } from '../lib/toast'
 
 let nextCheck = 0
 
-export function useExtensions() {
-  const { extras, themePack, autoUpdate, community } = useWorkshop()
+export function useExtensions(event?: string) {
+  const { extras, themePack, themes, autoUpdate, community, hiddenPacks } = useWorkshop()
   const solving = useSolving()
-  const active = extras.find(x => x.id === themePack)
+  const themeId = themes?.[event ?? ''] ?? themePack
+  const active = extras.find(x => x.id === themeId)
   const theme = active?.kind === 'theme' ? active : undefined
   useEffect(() => {
     if (!theme) return
@@ -30,7 +31,7 @@ export function useExtensions() {
     async function check() {
       for (const id of community) {
         const current = getWorkshop().packs.find(p => p.id === id)
-        if (!current || signal.aborted) continue
+        if (!current || hiddenPacks?.includes(id) || signal.aborted) continue
         try {
           const { fetchUpdate, updateStatus } = await import('../lib/catalogue')
           signal.throwIfAborted()
@@ -48,6 +49,6 @@ export function useExtensions() {
     }
     timer = setTimeout(check, Math.max(3000, nextCheck - Date.now()))
     return () => { controller.abort(); clearTimeout(timer) }
-  }, [autoUpdate, community, solving])
+  }, [autoUpdate, community, hiddenPacks, solving])
   return theme?.base
 }

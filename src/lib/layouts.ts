@@ -23,9 +23,10 @@ export const presets: Record<string, Layout> = {
   Balanced: { recent: 10, averages: true, trend: true, swap: false },
   Detailed: { recent: 12, averages: true, trend: true, swap: false, preview: true, goals: true },
 }
-export function defaultLayout(screen: Screen, smart = false): Layout {
+export function defaultLayout(screen: Screen, smart = false, event?: string): Layout {
   if (smart) return { ...presets.Balanced, recent: 0, trend: false, preview: false, stats: false }
-  return screen === 'wide' ? presets.Balanced : { ...presets.Balanced, recent: 0, trend: false, preview: false }
+  if (screen === 'wide') return presets.Balanced
+  return { ...presets.Balanced, recent: 0, trend: false, preview: event === 'clock' ? undefined : false }
 }
 
 export function layoutKey(event: string, screen: Screen, smart = false) {

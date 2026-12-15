@@ -1,3 +1,6 @@
+import '../styles/practice.css'
+import { DRILL_NAMES } from '../lib/drills'
+import { drillProgress, practice } from '../lib/practice'
 import { useMemo, useState } from 'react'
 import { PhaseBar, Segmented } from '../components/Bits'
 import { CoachSection } from '../components/Coach'
@@ -36,10 +39,11 @@ export function InsightsPage() {
   const event = session?.event ?? '333'
   const eventSolves = useEventSolves(event, scope === 'event')
   const solves = scope === 'session' ? sessionSolves : eventSolves ?? NO_SOLVES
-  const eventValues = useMemo(() => scope === 'event' ? solves.map(solveValue) : [], [scope, solves])
+  const sameHistory = solves === sessionSolves
+  const eventValues = useMemo(() => sameHistory ? [] : solves.map(solveValue), [sameHistory, solves])
   const eventStats = useCalculation('stats', eventValues)
-  const values = scope === 'session' ? data.values : eventValues
-  const stats = scope === 'session' ? data.stats : eventStats
+  const values = sameHistory ? data.values : eventValues
+  const stats = sameHistory ? data.stats : eventStats
   const dates = useMemo(() => solves.map((s) => s.date), [solves])
   const analysis = useCalculation('analyse', values, 0, dates)
   const rolling = useCalculation('rolling', values, avgN)
@@ -70,13 +74,13 @@ export function InsightsPage() {
         </div>
       </div>
 
-      {isBlind(event) && stats && stats.count > 0 && <p className="dim">Success rate · {stats.count - stats.dnf} of {stats.count} attempts ({Math.round(100 * (stats.count - stats.dnf) / stats.count)}%)</p>}
-      {event === '333fm' && <p className="dim">These times measure solution duration. <a href="#/learn?event=333fm">Count solution moves in Learn</a></p>}
+      {scope === 'session' && <DrillSummary event={event} solves={solves} decimals={dec} />}
+      <Practice event={event} solves={solves} decimals={dec} />
       {data.loading || !stats || (scope === 'event' && !eventSolves) ? (
         <p className="dim" role="status">Calculating statistics…</p>
       ) : stats.count === stats.dnf ? (
         <div className="emptystate">
-          <h2>Nothing to analyse yet</h2>
+          <h2>No finished times yet</h2>
           <p>Charts appear after a few finished solves.</p>
           <div className="row">
             <a className="btn primary" href="#/timer">Start timing</a>
@@ -149,7 +153,7 @@ export function InsightsPage() {
         </section>
       </div>
 
-      {phases && phaseCount != null && <section className="section">
+      {phases && phaseCount != null && !isBlind(event) && (phaseCount !== 4 || ['333', '333oh'].includes(event)) && <section className="section">
         <h2>Phases</h2>
           <>
             <p className="sub">Averages over your last {phases.count} solves with splits.</p>
@@ -193,7 +197,7 @@ export function InsightsPage() {
           )}
         </section>
       </div>
-      {event !== '333fm' && !solves.some(s => s.drill) && <CoachSection session={scope === 'session' ? session?.uid ?? String(session?.id) : undefined} event={event} solves={solves} />}
+      {['333', '333oh'].includes(event) && !solves.some(s => s.drill || s.event !== event) && <CoachSection session={scope === 'session' ? session?.uid ?? String(session?.id) : undefined} event={event} solves={solves} />}
       <a className="btn" href={'#/learn?event=' + event}>Learn {eventById(event).short}</a>
       </>
     )
@@ -210,10 +214,10 @@ function Headline({ values, stats, decimals }: { values: number[]; stats: Return
         <b className="num">{formatMs(lead.v, decimals)}</b>
         <p>
           {lead.label}
-          {t && (
+          {t && Math.abs(t.diff) >= (decimals === 2 ? 10 : 1) && (
             <>
               <br />
-              last {t.block} average <b className="num">{formatMs(t.recent, decimals)}</b>,{' '}
+              mean of finishes in the last {t.block} attempts <b className="num">{formatMs(t.recent, decimals)}</b>,{' '}
               <span className={t.diff <= 0 ? 'good' : 'bad'}>{formatMs(Math.abs(t.diff), decimals)} {t.diff <= 0 ? 'faster' : 'slower'}</span> than the {t.block} before
             </>
           )}
@@ -284,4 +288,45 @@ function StatsTables({ solves, analysis, stats, days, decimals }: { solves: Solv
       )}
     </>
   )
+}
+
+function Practice({ event, solves, decimals }: { event: string; solves: Solve[]; decimals: 2 | 3 }) {
+  const report = useMemo(() => practice(event, solves), [event, solves])
+  if (!report) return null
+  const { all, recent, prior, end, suggestion } = report
+  const fmc = event === '333fm'
+  const accuracy = (s: typeof all) => `${s.finished}/${s.attempts} · ${Math.round(100 * s.finished / s.attempts)}%`
+  if (!suggestion && !prior.attempts && !isBlind(event) && !fmc) return null
+  return <section className="practice">
+    {isBlind(event) && <p>Success rate · {accuracy(all)}
+      {all.recorded > 0 && <> · Mean memo {formatMs(all.memo, decimals)} · Mean execution {formatMs(all.execution, decimals)} over {all.recorded} recorded finishes</>}
+    </p>}
+    {fmc && <p>{all.scored > 0
+      ? <>Best {all.best} moves · Mean {all.meanMoves?.toFixed(1)} over {all.scored} scored solutions. </>
+      : <>No move counts recorded. </>}
+      The time charts measure solution duration. <a href="#/learn?event=333fm&lesson=cancel">Count moves in Learn</a>
+    </p>}
+    {prior.attempts > 0 && <table className="stats-table num">
+      <caption>Practice through {new Date(end).toLocaleDateString()}</caption>
+      <thead><tr><th>Period</th><th>Finishes</th><th>{fmc ? 'Mean moves' : 'Mean time'}</th></tr></thead>
+      <tbody>{[recent, prior].map((s, i) => <tr key={i}>
+        <th>{i ? 'Prior 28 days' : 'Last 28 days'}</th>
+        <td>{accuracy(s)}</td>
+        <td>{fmc ? s.scored ? `${s.meanMoves?.toFixed(1)} · ${s.scored} scored` : 'No scores' : formatMs(s.mean, decimals)}</td>
+      </tr>)}</tbody>
+    </table>}
+    {suggestion && <p>{suggestion.evidence} {suggestion.goal} <a href={suggestion.href}>{suggestion.title}</a></p>}
+  </section>
+}
+
+function DrillSummary({ event, solves, decimals }: { event: string; solves: Solve[]; decimals: 2 | 3 }) {
+  const drills = useMemo(() => drillProgress(event, solves), [event, solves])
+  if (!drills.length) return null
+  return <section className="practice">
+    <h2>Drill results</h2>
+    {drills.map(({ kind, latest, previous }) => <p key={kind}>
+      {DRILL_NAMES[kind]} · {latest.finished} finishes in the last {latest.attempts} attempts · Mean {formatMs(latest.mean, decimals)}
+      {previous && <> · Previous 5 attempts · {previous.finished} finishes · Mean {formatMs(previous.mean, decimals)}</>}
+    </p>)}
+  </section>
 }

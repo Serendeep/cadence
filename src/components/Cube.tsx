@@ -69,6 +69,7 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', spee
 
   useEffect(() => {
     let disposed = false
+    let cleanup: (() => void) | undefined
     let el: import('cubing/twisty').TwistyPlayer | null = null
     const onPlaying = (info: { playing: boolean }) => { if (!disposed) setPlaying(info.playing) }
     void import('cubing/twisty').then(({ TwistyPlayer }) => {
@@ -96,27 +97,71 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', spee
       let target: Quat | null = null
       let shown: Quat = IDENTITY
       let frame = 0
+      let inView = true
+      const visible = () => inView && !document.hidden && !disposed
+      // The sensor keeps tracking turns while the view is off screen. Restore them in one update.
+      let pending: string[] = []
+      let restoring = false
+      const restore = async () => {
+        if (restoring || !pending.length) return
+        restoring = true
+        const batch = pending
+        const { alg } = await player.experimentalModel.alg.get()
+        if (visible() && batch === pending) {
+          player.alg = alg.concat(batch.join(' '))
+          pending = []
+          player.jumpToEnd({ flash: false })
+        }
+        restoring = false
+      }
       let last = 0
       let puzzle: ReturnType<typeof player.experimentalCurrentThreeJSPuzzleObject> | undefined
       const step = async (now: number) => {
         frame = 0
-        if (!target || disposed) return
+        if (!target || !visible()) return
         const dt = last ? Math.min(now - last, 100) : 16
         last = now
         shown = slerp(shown, target, 1 - Math.exp(-dt / ORIENTATION_SMOOTHING_MS))
         const [obj, vantages] = await Promise.all([puzzle ??= player.experimentalCurrentThreeJSPuzzleObject(), player.experimentalCurrentVantages()])
+        if (!visible()) return
         obj.quaternion.set(shown.x, shown.y, shown.z, shown.w)
         for (const v of vantages) void v.render()
         if (angleBetween(shown, target) > SETTLED_RAD) frame = requestAnimationFrame((t) => void step(t))
         else last = 0
       }
+      const refresh = () => {
+        if (!visible()) {
+          player.pause()
+          cancelAnimationFrame(frame)
+          frame = last = 0
+          return
+        }
+        void restore()
+        if (target && !frame) frame = requestAnimationFrame(step)
+      }
+      const observer = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting
+        refresh()
+      })
+      observer.observe(host.current)
+      document.addEventListener('visibilitychange', refresh)
+      cleanup = () => {
+        observer.disconnect()
+        document.removeEventListener('visibilitychange', refresh)
+        cancelAnimationFrame(frame)
+        player.pause()
+      }
       readyRef.current?.({
         setOrientation: (q) => {
           target = q
-          if (!frame) frame = requestAnimationFrame((t) => void step(t))
+          if (visible() && !frame) frame = requestAnimationFrame(step)
         },
-        addMove: (m) => player.experimentalAddMove(m, { cancel: false }),
+        addMove: (m) => {
+          if (!visible() || pending.length) pending.push(m)
+          else player.experimentalAddMove(m, { cancel: false })
+        },
         reset: (s) => {
+          pending = []
           player.experimentalSetupAlg = s
           player.alg = ''
         },
@@ -124,9 +169,9 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', spee
     })
     return () => {
       disposed = true
+      cleanup?.()
       if (controls === 'lesson') {
         el?.experimentalModel.playingInfo.removeFreshListener(onPlaying)
-        el?.pause()
         playback.current = null
       }
       el?.remove()

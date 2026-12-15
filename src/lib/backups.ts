@@ -1,3 +1,4 @@
+import { waitForIdle, whenNotSolving } from './solving'
 import { snapshot } from './portable'
 import { db } from './db'
 import { makeBackup } from './importExport'
@@ -36,6 +37,7 @@ async function backupOncePerDay(desktop: BackupBridge): Promise<void> {
   const [sessions, solves] = await Promise.all([db.sessions.orderBy('order').toArray(), db.solves.orderBy('date').toArray()])
   // an empty database would push real backups out of the seven kept
   if (solves.length === 0) return
+  await waitForIdle()
   if (!(await desktop.saveBackup(JSON.stringify(makeBackup(sessions, solves, snapshot(solves)))))) return
   try {
     localStorage.setItem(DAY_KEY, today)
@@ -50,5 +52,5 @@ export function startDesktopBackups(): void {
   if (!desktop) return
   const run = () => backupOncePerDay(desktop).catch((e: unknown) => console.warn('Automatic backup failed', e))
   void run()
-  window.setInterval(run, CHECK_MS)
+  window.setInterval(() => whenNotSolving(run), CHECK_MS)
 }

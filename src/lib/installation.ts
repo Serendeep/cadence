@@ -30,6 +30,8 @@ export function remove(item: Extension) {
     packs: p.packs.filter(x => x.id !== item.id),
     extras: p.extras.filter(x => x.id !== item.id),
     community: p.community.filter(id => id !== item.id),
+    hiddenPacks: p.hiddenPacks?.filter(id => id !== item.id),
+    themes: Object.fromEntries(Object.entries(p.themes ?? {}).filter(([, id]) => id !== item.id)),
     themePack: p.themePack === item.id ? undefined : p.themePack,
     practice: p.practice?.id === item.id ? undefined : p.practice,
   })

@@ -1,16 +1,15 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSessionData } from '../hooks/useSessionData'
 import { addSolve } from '../lib/db'
 import { useDevices } from '../lib/deviceStore'
 import { FewestMoves } from '../components/FewestMoves'
-import { eventById, isBlind } from '../lib/events'
+import { supportsSmartTimer } from '../lib/events'
 import { drillScramble } from '../lib/drills'
 import { useWorkshop } from '../lib/workshop'
 import { nextScramble } from '../lib/scramble'
 import { useSettings } from '../lib/settings'
 import { effective } from '../lib/time'
 import { toast } from '../lib/toast'
-import type { DrillKind } from '../lib/types'
 import { FocusView } from './FocusView'
 import { LabView } from './LabView'
 import type { TimerSaveInput, TimerViewProps } from './timerTypes'
@@ -29,7 +28,9 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const pack = !drill && practice && practice.sessionId === data.session?.id
     ? extras.find(x => x.id === practice.id) : undefined
   const pool = pack?.kind === 'puzzle' && pack.event === event ? pack.scrambles : undefined
-  const [scramble, setScramble] = useState<{ text: string; event: string; drill?: DrillKind } | null>(null)
+  const source = useMemo(() => ({ event, drillKind, drillCases, pool }), [event, drillKind, drillCases, pool])
+  const [scramble, setScramble] = useState<{ text: string; source: typeof source } | null>(null)
+  const current = scramble?.source === source ? scramble.text : null
   const [scrambleError, setScrambleError] = useState(false)
   const scrambleRef = useRef(scramble)
   const history = useRef<string[]>([])
@@ -41,16 +42,17 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const requestRef = useRef(0)
   const load = useCallback(() => {
     const request = ++requestRef.current
+    const cur = scrambleRef.current
+    const { event, drillKind, drillCases, pool } = source
     ;(drillKind ? drillScramble(drillKind, drillCases) : pool ? Promise.resolve(pool[Math.floor(Math.random() * pool.length)]) : nextScramble(event))
       .then((text) => {
         if (request !== requestRef.current) return
         setScrambleError(false)
-        const cur = scrambleRef.current
-        if (cur && cur.event === event && cur.drill === drillKind) history.current = [cur.text, ...history.current].slice(0, 20)
-        setScramble({ text, event, drill: drillKind })
+        if (cur?.source === source) history.current = [cur.text, ...history.current].slice(0, 20)
+        setScramble({ text, source })
       })
       .catch(() => request === requestRef.current && setScrambleError(true))
-  }, [event, drillKind, drillCases, pool])
+  }, [source])
 
   useEffect(() => {
     history.current = []
@@ -60,8 +62,10 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const previous = () => {
     const [prev, ...rest] = history.current
     if (!prev) return toast('No earlier scramble in this sitting')
+    requestRef.current++
     history.current = rest
-    setScramble({ text: prev, event, drill: drillKind })
+    setScrambleError(false)
+    setScramble({ text: prev, source })
   }
 
   const sessionId = data.session?.id
@@ -70,14 +74,13 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   const best = data.stats.best
   const save = useCallback(
     (r: TimerSaveInput, onError?: () => void) => {
-      const scr = scrambleRef.current
-      if (sessionId == null || !scr) return
+      if (sessionId == null || !current) return onError?.()
       void addSolve({
         sessionId,
         time: Math.round(r.time),
         penalty: r.penalty,
-        scramble: scr.text,
-        event: scr.event,
+        scramble: current,
+        event,
         date: Date.now(),
         splits: r.splits && r.splits.length > 1 ? r.splits.map(Math.round) : undefined,
         method: r.splits?.length === 4 ? method : undefined,
@@ -85,23 +88,20 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
         moves: r.moves,
         rotations: r.rotations?.length ? r.rotations : undefined,
         source: r.source,
-        drill: scr.drill,
+        drill: drillKind,
       }).then((id) => {
         if (r.solution) { setScramble(null); load() }
-        if (!r.solution && !scr.drill && best != null && effective(Math.round(r.time), r.penalty) < best) setRecord(id)
+        if (!r.solution && !drillKind && best != null && effective(Math.round(r.time), r.penalty) < best) setRecord(id)
       }).catch(() => {
         onError?.()
         toast('Could not save this solve. Check available storage.')
       })
       if (!r.solution) load()
     },
-    [sessionId, load, method, best],
+    [sessionId, current, event, drillKind, load, method, best],
   )
 
-  const lab = devices.cube != null && eventById(event).is3x3 && !isBlind(event) && event !== '333fm'
-  useEffect(() => {
-    if (lab) onFocusChange(false)
-  }, [lab, onFocusChange])
+  const lab = devices.cube != null && supportsSmartTimer(event)
 
   const latest = data.solves.at(-1)
   const pb = record != null && latest?.id === record && effective(latest.time, latest.penalty) === best
@@ -112,9 +112,14 @@ export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => vo
   }, [record])
 
   const shared: TimerViewProps = {
-    data, settings, drill, personalBest: pb, scrambleError, onNewScramble: load, onPrevious: previous, save,
-    scramble: scramble?.event === event && scramble.drill === drillKind ? scramble.text : null,
+    data, settings, drill, onFocusChange, personalBest: pb, scrambleError, onPrevious: previous, save,
+    onNewScramble: () => {
+      // A replacement scramble must not reset an FMC editor after the user starts typing.
+      if (event === '333fm') setScramble(null)
+      load()
+    },
+    scramble: current,
   }
   if (event === '333fm') return <FewestMoves key={sessionId + event + scramble?.text} {...shared} />
-  return lab ? <LabView {...shared} /> : <FocusView key={event} {...shared} onFocusChange={onFocusChange} />
+  return lab ? <LabView {...shared} /> : <FocusView key={event} {...shared} />
 }

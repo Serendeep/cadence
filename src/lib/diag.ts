@@ -1,3 +1,4 @@
+import { whenNotSolving } from './solving'
 /**
  * Anonymous diagnostics: device connection steps, warnings and errors go to /api/log so field bugs
  * (one tablet's Bluetooth stack, say) can be read in Workers Logs. No solves, times or account data.
@@ -66,7 +67,7 @@ export function startDiagnostics(enabled: () => boolean): void {
   }
   window.addEventListener('error', (e) => diag('window.error', e.error ?? e.message, 'error'))
   window.addEventListener('unhandledrejection', (e) => diag('unhandled.rejection', e.reason, 'error'))
-  window.setInterval(flush, FLUSH_MS)
-  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && flush())
+  window.setInterval(() => whenNotSolving(flush), FLUSH_MS)
+  document.addEventListener('visibilitychange', () => document.visibilityState === 'hidden' && whenNotSolving(flush))
   diag('app.start', { screen: `${screen.width}x${screen.height}`, bluetooth: 'bluetooth' in navigator })
 }

@@ -1,3 +1,4 @@
+import { RemoveButton } from './RemoveButton'
 import { useState } from 'react'
 import type { Lesson } from '../lib/lessons'
 import { checkVariant } from '../lib/study'
@@ -25,7 +26,7 @@ export function LessonNotebook({ event, item, review, change, collections, varia
       <button className="btn" disabled={!name.trim()}>Add</button>
     </form>
     {tags.map(tag => <div key={tag} className="work-row">{tag}
-      <button className="textbtn" onClick={() => change({ collections: tags.filter(t => t !== tag) })}>Remove</button>
+      <RemoveButton title={`Remove this lesson from “${tag}”?`} remove={() => change({ collections: tags.filter(t => t !== tag) })} />
     </div>)}
     {item.alg && <>
       <p className="dim">Use plain moves separated by spaces. Match the original final position.</p>
@@ -49,10 +50,10 @@ export function LessonNotebook({ event, item, review, change, collections, varia
       {error && <p role="alert">{error}</p>}
       {variants.length > 0 && ['', ...variants].map(alg => <div key={alg} className="work-row">
         <button className="textbtn" aria-pressed={variant === alg} onClick={() => play(alg)}>{alg || 'Original'}</button>
-        {alg && <button className="textbtn" onClick={() => {
+        {alg && <RemoveButton title="Remove this saved algorithm?" disabled={checking} remove={() => {
           if (variant === alg) play('')
           change({ variants: variants.filter(v => v !== alg) })
-        }}>Remove</button>}
+        }} />}
       </div>)}
     </>}
   </details>

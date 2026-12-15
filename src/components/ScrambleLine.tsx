@@ -7,16 +7,17 @@ import { BackIcon, CopyIcon } from './icons'
 type ScrambleLineProps = Pick<TimerViewProps, 'scramble' | 'scrambleError' | 'onNewScramble' | 'onPrevious'> & {
   /** False while another part of the screen already shows the scramble; the buttons stay */
   showText?: boolean
+  keepVisible?: boolean
 }
 
-export function ScrambleLine({ scramble, scrambleError, onNewScramble, onPrevious, showText = true }: ScrambleLineProps) {
+export function ScrambleLine({ scramble, scrambleError, onNewScramble, onPrevious, showText = true, keepVisible = false }: ScrambleLineProps) {
   const { performanceMode, reducedMotion } = useSettings()
   const systemReduced = useReducedMotion()
   const quiet = performanceMode || reducedMotion || systemReduced
   const text = scramble ?? (scrambleError ? 'Could not generate a scramble.' : 'Generating scramble…')
   const long = (scramble?.length ?? 0) > 120
   return (
-    <div className={`scramble chrome ${long ? 'long' : ''}`} aria-live="polite">
+    <div className={`scramble ${keepVisible ? '' : 'chrome'} ${long ? 'long' : ''}`} aria-live="polite">
       {showText && (quiet || long ? text : (
         <span className="scramble-text" aria-label={text}>
           <AnimatePresence initial={false} mode="popLayout">

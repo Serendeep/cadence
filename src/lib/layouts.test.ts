@@ -8,6 +8,9 @@ describe('timer layouts', () => {
       (['compact', 'wide'] as const).flatMap(screen => [layoutKey(event, screen), layoutKey(event, screen, true)]))
     expect(new Set(keys).size).toBe(8)
     expect(arrange(defaultLayout('compact'), true, false).after).toEqual(['extensions', 'averages', 'stats'])
+    const clock = defaultLayout('compact', false, 'clock')
+    expect(arrange(clock, true, false).after).toContain('preview')
+    expect(arrange(clock, false, false).after).not.toContain('preview')
     expect(arrange(defaultLayout('wide', true), true, false).after).toEqual(['extensions', 'averages'])
   })
 

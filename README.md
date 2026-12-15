@@ -17,11 +17,11 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 - **Every WCA event**, with scrambles and previews from cubing.js.
 - **Your choice of input.** Keyboard and touch, a Stackmat through the audio jack, the GAN Smart Timer, or a Bluetooth smart cube (GAN Gen 2, 3 and 4, MoYu V10 AI / MoYu32, MoYu WeiLong AI, GiiKER, GoCube, QiYi, HeyKube).
 - **Smart cube lab.** A 3D cube follows your turns, and on cubes with a gyroscope, how you hold it. Cadence guides the scramble, times from your first turn until the cube is solved, splits the solve into CFOP or Roux phases, counts rotations and keeps every move for a 3D replay.
-- **Insights.** Averages from ao5 to ao1000, rolling progress, the spread of your times, daily trends, phase breakdowns and a PB timeline.
-- **Learn.** Follow a puzzle step by step, replay a scramble from your history and save cases for review. Insights suggests what to practise based on your solves.
-- **Layouts and extensions.** Choose what appears beside the clock for each puzzle. Add a metronome, a target time, custom averages, five-solve rounds or a [community lesson pack](https://github.com/Serendeep/cadence-extensions).
+- **Insights.** Compare sessions, track personal bests and see which [practice suggestions](docs/insights-performance.md) your recent results support.
+- **Learn.** Follow a [solving guide](docs/learning.md), play moves, quiz yourself on recognition and save your own algorithms. Pick up where you left off offline.
+- **Layouts and extensions.** [Arrange widgets](docs/layouts.md) for each puzzle and screen size. Try the [cross planner, race mode or OBS overlay](docs/timer-tools.md), or install a [community pack](docs/extensions.md).
 - **Coming from csTimer?** Drop your csTimer export on the Settings page. Importing the same file again adds nothing, so you can keep topping up from newer exports.
-- **Sync, if you want it.** Sign in with a WCA account to sync solves, sessions and core settings. Lesson progress, packs, layouts and extension preferences stay on this device. Without signing in, nothing leaves your device.
+- **Sync, if you want it.** Sign in with a WCA account to sync solves, sessions and core settings. A [Cadence backup](docs/user-guide.md) also carries lessons, packs, layouts and extension preferences between devices.
 
 ## Install
 

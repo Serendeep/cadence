@@ -1,3 +1,4 @@
+import { parseSolution, solutionLimit } from '../lib/puzzleTiming'
 import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../lib/db'
@@ -14,7 +15,7 @@ import { LessonNotebook } from '../components/LessonNotebook'
 import { resolveLesson, type Lesson } from '../lib/lessons'
 import { DRILL_NAMES, PLL_CASES, OLL_CASES } from '../lib/drills'
 import { startDrill } from '../lib/drillMode'
-import { recordAttempt, useReviews, usePuzzleChoices, useWorkshop, type Review } from '../lib/workshop'
+import { recordAttempt, useReviews, usePuzzleChoices, useLessonPacks, type Review } from '../lib/workshop'
 import { toast } from '../lib/toast'
 import { DRILL_KINDS, type DrillKind, type Solve } from '../lib/types'
 import '../styles/learn.css'
@@ -49,14 +50,22 @@ export default function LearnPage() {
 }
 
 function Library({ event, solve }: { event: string; solve?: Solve }) {
-  const { packs } = useWorkshop()
-  const { reviews, update } = useReviews(event)
+  const progress = useReviews(event)
+  const { reviews } = progress
   const savedIds = Object.keys(reviews).filter(id => /^solve-\d+$/.test(id) && (reviews[id].saved || reviews[id].tries || reviews[id].note || reviews[id].collections?.length || reviews[id].step)).join(',')
   const retries = useLiveQuery(async () => {
     if (!savedIds) return []
     const records = await db.solves.bulkGet(savedIds.split(',').map(id => Number(id.slice(6))))
     return records.filter((s): s is Solve => s?.event === event && s.id !== solve?.id)
   }, [event, savedIds, solve?.id])
+  if (savedIds && retries === undefined) return <p className="dim">Loading saved scrambles…</p>
+  return <Chapters event={event} solve={solve} retries={retries} {...progress} />
+}
+
+function Chapters({ event, solve, retries, reviews, update }: ReturnType<typeof useReviews> & {
+  event: string; solve?: Solve; retries?: Solve[]
+}) {
+  const packs = useLessonPacks()
   const cube = event === '333' || event === '333oh'
   const paths = useMemo(() => curriculum(event), [event])
   const groups = useMemo(() => {
@@ -206,8 +215,8 @@ function LessonView({ collections, item, event, review, scramble, change, next }
           <><button className="btn" onClick={() => rate(false)}>Needs work</button><button className="btn primary" onClick={() => rate(true)}>Clean</button></>}
       </div>
     </div>
-    {event === '333fm' && <label>Solution · {solution.trim() ? solution.trim().split(/\s+/).filter(m => /^[URFDLB]w?[2']?$/.test(m)).length : 0} face or wide turns
-      <input type="text" value={solution} onChange={e => setSolution(e.target.value)} placeholder="R U R' …" /></label>}
+    {event === '333fm' && <label>Solution · {parseSolution(solution)?.count ?? 0} face or wide turns
+      <input type="text" maxLength={solutionLimit} value={solution} onChange={e => setSolution(e.target.value)} placeholder="R U R' …" /></label>}
     <LessonNotebook {...{ event, item, review, change, collections, variant, play }} />
     <details className="practice-links"><summary>Notes{review.note && ' · Saved'}</summary>
       <textarea aria-label="Lesson notes" value={review.note ?? ''} maxLength={2000} onChange={e => change({ note: e.target.value })} />

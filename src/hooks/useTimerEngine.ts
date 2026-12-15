@@ -176,16 +176,23 @@ export function useTimerEngine(cfg: EngineConfig, onFinish: (r: TimerResult) => 
     const s = stateRef.current
     if (!cfgRef.current.enabled) return
     if (cfgRef.current.source === 'external' && !(cfgRef.current.blind && s.phase === 'running' && !s.splits.length)) return
-    if (s.phase !== 'running' && ignoredTarget(e.target)) return
+    if (s.phase !== 'running' && (ignoredTarget(e.target) || (e.target as Element).closest('.widget-group'))) return
     if (e.pointerType === 'mouse' && e.button !== 0) return
     dispatch({ type: 'press', at: performance.now() })
   }, [dispatch])
 
   const pointerUp = useCallback((e: React.PointerEvent) => {
     if (!cfgRef.current.enabled || cfgRef.current.source === 'external') return
-    if (stateRef.current.phase === 'idle' && ignoredTarget(e.target)) return
+    const s = stateRef.current
+    if (s.phase === 'idle' && ignoredTarget(e.target)) return
+    // A scroll gesture cancels the touch. It must never start a solve.
+    if (e.type === 'pointercancel' && (s.phase === 'holding' || s.phase === 'ready' || s.phase === 'armInspect')) {
+      const inspStart = inspStartOf(s)
+      commit(inspStart == null ? initialTimer : { phase: 'inspecting', inspStart })
+      return
+    }
     dispatch({ type: 'release', at: performance.now() })
-  }, [dispatch])
+  }, [commit, dispatch])
 
   return { state, now, signal, pointerDown, pointerUp }
 }
