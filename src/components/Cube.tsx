@@ -42,6 +42,7 @@ interface TwistyProps {
   visualization?: '2D' | '3D'
   controls?: boolean | 'lesson'
   speed?: number
+  stickering?: string
   onReady?: (h: TwistyHandle) => void
   label: string
 }
@@ -52,7 +53,7 @@ const ORIENTATION_SMOOTHING_MS = 60
 const SETTLED_RAD = 0.002
 
 /** cubing.js TwistyPlayer, loaded lazily (it pulls in three.js). */
-export function Twisty({ event, setup = '', alg = '', visualization = '2D', speed = 2.5, controls = false, onReady, label }: TwistyProps) {
+export function Twisty({ event, setup = '', alg = '', visualization = '2D', speed = 2.5, controls = false, stickering, onReady, label }: TwistyProps) {
   const host = useRef<HTMLDivElement>(null)
   const playback = useRef<import('cubing/twisty').TwistyPlayer | null>(null)
   const [playing, setPlaying] = useState(false)
@@ -76,6 +77,7 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', spee
       const player = new TwistyPlayer({
         puzzle: twistyPuzzle(event) as never,
         experimentalSetupAlg: setup,
+        experimentalStickering: stickering ?? 'full',
         alg,
         visualization,
         controlPanel: controls === true ? 'bottom-row' : 'none',
@@ -174,7 +176,7 @@ export function Twisty({ event, setup = '', alg = '', visualization = '2D', spee
       }
       el?.remove()
     }
-  }, [event, setup, alg, visualization, controls])
+  }, [event, setup, alg, visualization, controls, stickering])
 
   const move = (direction: number) => playback.current?.controller.animationController.play({
     direction, untilBoundary: 'move', autoSkipToOtherEndIfStartingAtBoundary: false,

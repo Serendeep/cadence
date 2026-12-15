@@ -4,6 +4,7 @@ export const INSPECTION_MS = 15000
 const INSPECTION_DNF_MS = 17000
 
 export interface TimerConfig {
+  blind?: boolean
   inspection: boolean
   /** How long the start key must be held before the timer arms; 0 arms instantly */
   holdMs: number
@@ -48,7 +49,7 @@ export function timerReducer(state: TimerState, ev: TimerEvent, cfg: TimerConfig
   switch (state.phase) {
     case 'idle':
       if (ev.type !== 'press') return state
-      return cfg.inspection ? { phase: 'armInspect' } : hold(ev.at, cfg)
+      return cfg.inspection && !cfg.blind ? { phase: 'armInspect' } : hold(ev.at, cfg)
     case 'armInspect':
       return ev.type === 'release' ? { phase: 'inspecting', inspStart: ev.at } : state
     case 'inspecting':
@@ -69,6 +70,7 @@ export function timerReducer(state: TimerState, ev: TimerEvent, cfg: TimerConfig
     case 'running': {
       if (ev.type !== 'press') return state
       const elapsed = ev.at - state.start
+      if (cfg.blind && !state.splits.length) return { ...state, splits: [elapsed] }
       return { phase: 'stopped', result: { time: elapsed, penalty: state.penalty, splits: [...state.splits, elapsed] } }
     }
     case 'stopped':

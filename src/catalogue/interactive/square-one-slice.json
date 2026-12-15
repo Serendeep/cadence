@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "square-one-slice",
+  "event": "sq1",
+  "title": "Square-1 slice",
+  "lessons": [
+    {
+      "id": "restore",
+      "title": "Find the cut",
+      "setup": "/ (-1, 0)",
+      "alg": "(1, 0) /",
+      "steps": [
+        "Follow the setup. Locate the gaps on both sides of the top layer.",
+        "Move the top by one unit and check that the slice can turn freely.",
+        "Finish the slash and compare the outlines of the two layers."
+      ]
+    }
+  ]
+}

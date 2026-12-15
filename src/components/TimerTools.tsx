@@ -1,3 +1,4 @@
+import { ExtraTools } from './ExtraTools'
 import { memo, useEffect, useRef, useState } from 'react'
 import { averageOf } from '../lib/stats'
 import { DNF, formatMs } from '../lib/time'
@@ -34,12 +35,13 @@ function Metronome({ bpm }: { bpm: number }) {
   }}>{playing ? 'Stop' : 'Play'} · {bpm} bpm</button>
 }
 
-export const TimerTools = memo(function TimerTools({ values, event }: { values: number[]; event: string }) {
+export const TimerTools = memo(function TimerTools({ values, event, ...extras }: { values: number[] } & React.ComponentProps<typeof ExtraTools>) {
   const p = useWorkshop()
   const last = values.at(-1)
   const round = (values.length - 1) % 5 + 1
   if (!Object.values({ ...p.enabled.all, ...p.enabled[event] }).some(Boolean)) return null
   return <div className="timer-tools">
+    <ExtraTools event={event} {...extras} />
     {enabled(p,event,'beat') && <Metronome bpm={p.bpm} />}
     {enabled(p,event,'average') && <span>ao{p.average} · {formatMs(averageOf(values,p.average))}</span>}
     {enabled(p,event,'race') && <span>Target {p.seconds}s {last != null && last !== DNF && <b className={last <= p.seconds * 1000 ? 'good' : 'bad'}>{last > p.seconds * 1000 ? '+' : '−'}{formatMs(Math.abs(last - p.seconds * 1000))}</b>}</span>}

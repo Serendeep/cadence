@@ -1,4 +1,5 @@
 import { waitForIdle, whenNotSolving } from './solving'
+import { snapshot } from './portable'
 import { db } from './db'
 import { makeBackup } from './importExport'
 
@@ -37,7 +38,7 @@ async function backupOncePerDay(desktop: BackupBridge): Promise<void> {
   // an empty database would push real backups out of the seven kept
   if (solves.length === 0) return
   await waitForIdle()
-  if (!(await desktop.saveBackup(JSON.stringify(makeBackup(sessions, solves))))) return
+  if (!(await desktop.saveBackup(JSON.stringify(makeBackup(sessions, solves, snapshot(solves)))))) return
   try {
     localStorage.setItem(DAY_KEY, today)
   } catch {

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "puzzle",
+  "id": "pocket",
+  "title": "Pocket cube warmup",
+  "event": "222",
+  "scrambles": ["R U2 F' R2 U", "U' F R U2 R'", "F2 U R' U F"]
+}

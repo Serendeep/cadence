@@ -1,40 +1,28 @@
+import { blindPhases, moveScore } from './puzzleTiming'
 import { isBlind } from './events'
 import { lessons } from './lessons'
 import { median } from './stats'
 import { formatMs, solveValue } from './time'
 import type { Solve } from './types'
 
-type Attempt = Solve & { solution?: string }
-
-// Only explicit FMC notation can supply a score. A smart cube move log is not a solution.
-function score(s: Attempt) {
-  if (s.event !== '333fm' || s.penalty === 'dnf' || !s.solution || s.solution.length > 2000) return null
-  let moves = 0
-  for (const token of s.solution.trim().split(/\s+/)) {
-    if (/^[xyz][2']?$/.test(token)) continue
-    if (!/^[URFDLB]w?[2']?$/.test(token)) return null
-    moves++
-  }
-  return moves || null
-}
-
-function summary(rows: readonly Attempt[]) {
+function summary(rows: readonly Solve[]) {
   let finished = 0, total = 0, scored = 0, moves = 0, best = Infinity
   let memo = 0, execution = 0, recorded = 0
   for (const s of rows) {
     if (s.penalty === 'dnf') continue
     finished++
     total += solveValue(s)
-    const n = score(s)
+    const n = moveScore(s)
     if (n != null) {
       scored++
       moves += n
       best = Math.min(best, n)
     }
-    if (isBlind(s.event) && s.splits?.length === 2 && s.splits[1] === s.time && s.splits[0] > 0 && s.splits[0] < s.time) {
+    const split = blindPhases(s)
+    if (split) {
       recorded++
-      memo += s.splits[0]
-      execution += s.time - s.splits[0]
+      memo += split.memo
+      execution += split.execution
     }
   }
   return {
@@ -50,7 +38,7 @@ const drills: Record<string, string> = {
   pyram: 'edges', skewb: 'axis', minx: 'star', sq1: 'shape', clock: 'pins',
 }
 
-function suggestion(event: string, rows: Attempt[]) {
+function suggestion(event: string, rows: Solve[]) {
   const link = (id: string, evidence: string, goal: string) => {
     const lesson = lessons(event).find(l => l.id === id)
     return lesson && { evidence, goal, title: lesson.title, href: `#/learn?event=${event}&lesson=${id}` }
@@ -58,8 +46,8 @@ function suggestion(event: string, rows: Attempt[]) {
   if (event === '333fm') {
     const scores: number[] = []
     for (let i = rows.length - 1; i >= 0 && scores.length < 5; i--) {
-      const moves = score(rows[i])
-      if (moves != null) scores.push(moves)
+      const moves = moveScore(rows[i])
+      if (moves != null && Number.isFinite(moves)) scores.push(moves)
     }
     if (scores.length < 5) return
     const mid = median(scores)!
@@ -80,7 +68,7 @@ function suggestion(event: string, rows: Attempt[]) {
 }
 
 /** Use the last recorded day so an archived session keeps its comparison. */
-export function practice(event: string, solves: readonly Attempt[]) {
+export function practice(event: string, solves: readonly Solve[]) {
   const rows = solves.filter(s => !s.drill && s.event === event)
   const last = rows.at(-1)
   if (!last) return null

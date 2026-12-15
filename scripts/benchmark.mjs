@@ -26,7 +26,7 @@ async function sample(name, settings) {
   const selector = external ? '#lcd' : '.clock'
   await page.waitForSelector(selector)
   await wait(3000)
-  if (!external) await page.waitForSelector('.preview-corner .net')
+  if (!external) await page.waitForSelector('.widget-group .net')
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
@@ -36,7 +36,7 @@ async function sample(name, settings) {
   await wait(950)
   if (!external) {
     await page.waitForSelector('.clock.running')
-    check('Active scramble previews', await page.locator('.preview-corner, .compact-preview').count(), 0)
+    check('Active scramble previews', await page.locator('.widget-group .net, .widget-group .twisty-host').count(), 0)
   }
   await page.evaluate((selector) => {
     const clock = document.querySelector(selector)

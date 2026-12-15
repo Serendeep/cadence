@@ -2,34 +2,31 @@ import { lazy, Suspense, useState } from 'react'
 import { useSessionData } from '../hooks/useSessionData'
 import { EVENTS } from '../lib/events'
 import { interactiveExample, resolveLesson, type Pack } from '../lib/lessons'
-import { useSettings } from '../lib/settings'
-import { toast } from '../lib/toast'
-import { configure, defaultLayout, enabled, presets, tools, useScreen, useWorkshop, type Layout, type Screen, type Tool } from '../lib/workshop'
+import { ExtensionLibrary } from './ExtensionLibrary'
+import { download, install } from '../lib/installation'
+import { permission, validateExtension, type Extra } from '../lib/extensions'
+import { LayoutEditor } from './LayoutEditor'
+import { configure, enabled, tools, useWorkshop, type Tool } from '../lib/workshop'
 import { Switch } from './Bits'
 import { Dialog } from './Dialog'
 
 const Player = lazy(() => import('./LessonPlayer').then(m => ({ default: m.LessonPlayer })))
-const learnLink = (pack: Pack) => '#/learn?event=' + pack.event + '&pack=' + pack.id
 
-function download(pack: Pack) {
-  const link = document.createElement('a')
-  link.download = pack.id + '.json'
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(pack)], { type: 'application/json' }))
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
+const descriptions: Partial<Record<Tool, string>> = {
+  cross: 'Explore cross solutions for the current 3×3 or one-handed scramble.',
+  studio: 'Replay your latest solve or enter moves by hand. Browse algorithms and installed lessons.',
+  stream: 'Open a separate window for OBS Window Capture. It shows the clock on a green background.',
+  previous: 'Select one of your last 12 results to beat.',
+  competition: 'Start a round of three or five attempts. Timed attempts use inspection where the event allows it.',
+  metric: 'Choose a mean, average, median or success rate below the timer. Set the sample size under Custom average.',
 }
 
 export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
   const { session, latest } = useSessionData()
   const [choice, choose] = useState('')
   const event = choice || session?.event || '333'
-  const screen = useScreen()
-  const [size, setSize] = useState<Screen>(screen)
   const p = useWorkshop()
-  const { scramblePreview } = useSettings()
-  const id = event + ':' + size
-  const layout = p.layouts[id] ?? defaultLayout(size)
-  const set = (next: Layout) => configure({ layouts: { ...p.layouts, [id]: next } })
+  const [extra, setExtra] = useState<Extra>()
   const [preview, show] = useState<Pack>()
   const [index, select] = useState(0)
   const [busy, checking] = useState(false)
@@ -39,18 +36,18 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
     fail('')
     try {
       if (file.size > 65536) throw Error('Use a pack under 64 KB.')
-      const { validatePack } = await import('../lib/packMoves')
-      const pack = await validatePack(await file.text())
-      if (p.packs.some(x => x.id === pack.id)) throw Error('Remove the existing pack with this ID first.')
+      const pack = await validateExtension(await file.text())
+      if ([...p.packs, ...p.extras].some(x => x.id === pack.id)) throw Error('Remove the existing pack with this ID first.')
+      if ('kind' in pack) return setExtra(pack)
       select(0)
       show(pack)
     } catch (e) { fail(e instanceof SyntaxError ? 'Choose a valid JSON file.' : (e as Error).message) }
     finally { checking(false) }
   }
-  const install = (pack: Pack) => {
-    configure({ packs: [...p.packs, pack] })
+  const add = (pack: Pack | Extra) => {
+    try { install(pack) } catch (e) { fail((e as Error).message) }
     show(undefined)
-    toast('Added ' + pack.title, { label: 'Open Learn', run: () => location.assign(learnLink(pack)) })
+    setExtra(undefined)
   }
   return <div className="workshop">
     <div className="study-actions">
@@ -58,31 +55,13 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
         {section === 'extensions' && <option value="all">All puzzles</option>}
         {EVENTS.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
-      {section === 'layout' && <select aria-label="Screen size" value={size} onChange={e => setSize(e.target.value as Screen)}>
-        <option value="wide">Wide screen</option><option value="compact">Compact screen</option>
-      </select>}
     </div>
-    {section === 'layout' ? <>
-      <p className="dim">Choose a preset or adjust the timer for this puzzle and screen size. Changes save on this device.</p>
-      <div className="study-actions">{Object.entries(presets).map(([name, value]) => {
-        const preset = name === 'Balanced' ? defaultLayout(size) : value
-        return <button key={name} className="btn" aria-pressed={JSON.stringify(preset) === JSON.stringify(layout)} onClick={() => set(preset)}>{name}</button>
-      })}</div>
-      <div className={'layout-sample ' + size + (layout.swap ? ' reversed' : '')} aria-label="Layout preview">
-        <span>{layout.recent > 0 && 'Recent'}</span><b className="num">12.48</b><span>{layout.trend && 'Trend '}{layout.averages && 'Averages'}</span>
-      </div>
-      <label className="work-row">Recent solves<select value={layout.recent} onChange={e => set({ ...layout, recent: Number(e.target.value) })}>
-        {[0, 5, 10, 12].map(n => <option value={n} key={n}>{n || 'Off'}</option>)}
-      </select></label>
-      {([['averages','Averages'],['trend','Trend'],['preview','Scramble preview'],['swap',size === 'wide' ? 'Swap sides' : 'Reverse order']] as const).map(([key,label]) =>
-        <div className="work-row" key={key}>{label}<Switch label={label} checked={layout[key] ?? scramblePreview} onChange={v => set({ ...layout, [key]: v })} /></div>)}
-      <a className="btn" href="#/timer">Return to timer</a>
-    </> : <>
+    {section === 'layout' ? <LayoutEditor event={event} /> : <>
       <p className="dim">Tools appear below the timer. Puzzle settings override the defaults for all puzzles. Numeric settings apply everywhere.</p>
       {(Object.keys(tools) as Tool[]).map(key => {
         const field = key === 'beat' ? 'bpm' : key === 'race' ? 'seconds' : key === 'average' ? 'average' : null
         const [min, max] = key === 'beat' ? [30, 240] : key === 'race' ? [1, 3600] : [3, 1000]
-        return <div className="work-row" key={key}><span>{tools[key]}</span>
+        return <div className="work-row" key={key}><span>{tools[key]}{descriptions[key] && <small className="dim tool-description">{descriptions[key]}</small>}</span>
           {field && <label><input type="number" aria-label={tools[key]} min={min} max={max} defaultValue={p[field]} onBlur={e => {
             const n = Math.round(Math.max(min, Math.min(max, Number(e.target.value))))
             configure({ [field]: n })
@@ -92,8 +71,9 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
         </div>
       })}
       {event !== 'all' && <button className="textbtn" onClick={() => configure({ enabled: { ...p.enabled, [event]: {} } })}>Use all-puzzle defaults</button>}
-      <h3>Lesson packs</h3>
-      <p className="dim">Preview lessons, setups and algorithms before installing. Packs stay on this device.</p>
+      <ExtensionLibrary />
+      <h3>Import or create a pack</h3>
+      <p className="dim">Choose a JSON file to review its access. Imported packs never update automatically.</p>
       <div className="study-actions">
         <label className="btn primary">Add pack<input className="visually-hidden" disabled={busy} type="file" accept=".json,application/json" onChange={e => {
           const file = e.target.files?.[0]
@@ -139,9 +119,14 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
       </details>
       {busy && <p role="status">Checking puzzle moves…</p>}
       {error && <p role="alert" className="bad">{error}</p>}
+      {extra && <Dialog title={extra.title} onClose={() => setExtra(undefined)}>
+        <p>{permission(extra)}</p>
+        <p>{extra.kind === 'theme' ? extra.base + ' · ' + extra.accent : extra.scrambles.length + ' scrambles'}</p>
+        <button className="btn primary" onClick={() => add(extra)}>Install pack</button>
+      </Dialog>}
       {preview && <Dialog title={preview.title} onClose={() => show(undefined)}>
         <div className="pack-preview">
-          <p>{EVENTS.find(e => e.id === preview.event)?.name} · {preview.lessons.length} {preview.lessons.length === 1 ? 'lesson' : 'lessons'}</p>
+          <p>{permission(preview)} · {preview.lessons.length} {preview.lessons.length === 1 ? 'lesson' : 'lessons'}</p>
           <select aria-label="Preview lesson" value={index} onChange={e => select(Number(e.target.value))}>
             {preview.lessons.map((l,i) => <option key={l.id} value={i}>{l.title}</option>)}
           </select>
@@ -150,15 +135,10 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
           <div className="row">
             <button type="button" className="btn ghost" onClick={() => show(undefined)}>Cancel</button>
             <button type="button" className="btn" onClick={() => download(preview)}>Export</button>
-            <button type="button" className="btn primary" onClick={() => install(preview)}>Install pack</button>
+            <button type="button" className="btn primary" onClick={() => add(preview)}>Install pack</button>
           </div>
         </div>
       </Dialog>}
-      {p.packs.map(pack => <div className="work-row" key={pack.id}>
-        <a href={learnLink(pack)}>{pack.title}</a>
-        <button className="textbtn" onClick={() => download(pack)}>Export</button>
-        <button className="textbtn" onClick={() => configure({ packs: p.packs.filter(x => x.id !== pack.id) })}>Remove</button>
-      </div>)}
     </>}
   </div>
 }

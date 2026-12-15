@@ -106,9 +106,11 @@ Use the arrows for one move at a time, or Play for the whole sequence. Reset ret
 
 In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply from 1200 × 700 pixels. Compact layouts place extra information below the time. Minimal hides optional panels, Balanced restores the default layout, and Detailed adds more recent results. The smart cube view has its own layout.
 
-In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
+In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. The [timer tools guide](timer-tools.md) covers the competition simulator, race targets, statistics, OBS capture, cross planner and Move studio.
 
-Browse [community lesson packs](https://github.com/Serendeep/cadence-extensions), download the raw JSON file and select **Settings → Extensions → Add pack**. Open Learn for the matching puzzle.
+The [layout editor](layouts.md) lets you move, hide and resize widgets. The [extension guide](extensions.md) explains the catalogue, permissions and pack format. See [puzzle timing](puzzle-timing.md) for Clock, blindfolded attempts and fewest moves.
+
+Open **Settings → Extensions** and choose **Install** beside a community pack. Select its title to open Learn. Use **Add pack** for a local file. See [Extensions](extensions.md) for updates, themes and practice scrambles.
 
 ### Interactive lessons
 
@@ -205,6 +207,10 @@ A Cadence backup file imports the same way.
 ## Backups and export
 
 Settings > Your data > Export saves either a full Cadence backup (`.json`) or a file in csTimer's format, so your solves can go back to csTimer.
+
+A Cadence backup includes sessions, solves, layouts, extension settings, lesson packs, bookmarks, notes and review schedules. Keep the file private. The csTimer export contains solve history.
+
+Open **Settings > Your data** and choose the backup file. Cadence skips duplicate solves. Select **Restore layouts** in the preview to restore preferences and learning data too. Matching entries in the backup replace the local ones. Other packs and notes stay on the device. You can restore preferences even when every solve is already present. Earlier backups still import solve history. The receiving device keeps its automatic update setting. Start a puzzle pack practice session again after restoring.
 
 The desktop app also backs up on its own. Once a day while it runs, it saves `cadence-backup-YYYY-MM-DD.json` to a `backups` folder inside its data folder. It keeps the newest seven. Settings > Your data > Automatic backups > Open folder shows them, and any of them imports like an exported backup.
 

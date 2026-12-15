@@ -1,15 +1,15 @@
+import { snapshot, restorePortable, validatePortable } from '../lib/portable'
 import { AccountSettings } from '../components/AccountSettings'
 import { ImportDialog, type ImportPreview } from '../components/ImportDialog'
 import { SettingsRow } from '../components/SettingsRow'
 import { AnimatePresence } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Segmented, Switch } from '../components/Bits'
 import { clearAll, db, importData, matchSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
 import { makeBackup, parseImport, toCstimer, withoutDuplicates } from '../lib/importExport'
-import { clearWorkshop } from '../lib/workshop'
-import { Workshop } from '../components/Workshop'
+import { clearWorkshop, configure, useWorkshop } from '../lib/workshop'
 import { setSettings, useSettings, type CoachFocus, type ThemeName } from '../lib/settings'
 import { toast } from '../lib/toast'
 import { installApp, useCanInstall } from '../lib/pwa'
@@ -31,6 +31,8 @@ const THEME_SWATCH: Record<Exclude<ThemeName, 'system'>, [string, string, string
   paper: ['#f2f1ee', '#1b1b1b', '#c62f36'],
   'mono-light': ['#ffffff', '#111111', '#2a62c9'],
 }
+
+const Workshop = lazy(() => import('../components/Workshop').then(m => ({ default: m.Workshop })))
 
 function download(name: string, data: unknown) {
   const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
@@ -86,6 +88,7 @@ function useSection(): SectionId | null {
 
 export function SettingsPage() {
   const s = useSettings()
+  const { themePack } = useWorkshop()
   const section = useSection()
   const active: SectionId = section ?? 'account'
   const heading = useRef<HTMLHeadingElement>(null)
@@ -111,7 +114,8 @@ export function SettingsPage() {
       const parsed = parseImport(await f.text())
       const [solves, sessions] = await Promise.all([db.solves.toArray(), db.sessions.toArray()])
       const fresh = withoutDuplicates(parsed, solves)
-      setPreview({ file: f.name, ...fresh, merges: fresh.data.sessions.map((s) => matchSession(sessions, s) != null) })
+      const portable = parsed.portable === undefined ? undefined : await validatePortable(parsed.portable).catch(() => undefined)
+      setPreview({ portable, invalidPreferences: parsed.portable !== undefined && !portable, file: f.name, ...fresh, merges: fresh.data.sessions.map((s) => matchSession(sessions, s) != null) })
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Import failed.')
     } finally {
@@ -120,20 +124,41 @@ export function SettingsPage() {
     }
   }
 
-  const confirmImport = async (p: ImportPreview) => {
+  const confirmImport = async (p: ImportPreview, restore: boolean) => {
     setPreview(null)
-    const ids = await importData(p.data)
-    // open the biggest imported session, so the solves are on screen straight away
-    const counts = p.data.sessions.map((_, i) => p.data.solves.filter((s) => s.sessionIndex === i).length)
-    const biggest = ids[counts.indexOf(Math.max(...counts))]
-    if (biggest != null) setSettings({ sessionId: biggest })
-    toast(`Imported ${p.data.solves.length.toLocaleString()} solves`, { label: 'View solves', run: () => location.assign('#/solves') })
+    setBusy(true)
+    try {
+      if (p.data.solves.length) {
+        const ids = await importData(p.data)
+        const counts = ids.map(() => 0)
+        for (const solve of p.data.solves) counts[solve.sessionIndex]++
+        const biggest = ids[counts.indexOf(Math.max(...counts))]
+        if (biggest != null) setSettings({ sessionId: biggest })
+      }
+      if (restore && p.portable) {
+        try {
+          const solves = Object.keys(p.portable.scrambles).length ? await db.solves.toArray() : []
+          restorePortable(p.portable, solves)
+        } catch {
+          toast('Could not save preferences. Check device storage. Imported solves are safe.')
+          return
+        }
+      }
+      if (!p.data.solves.length) toast('Preferences and learning progress restored')
+      else toast(`Imported ${p.data.solves.length.toLocaleString()} solves`, { label: 'View solves', run: () => location.assign('#/solves') })
+    } catch {
+      toast('Could not import solves. Check device storage and try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   const exportAll = async (format: 'backup' | 'cstimer') => {
     const [sessions, solves] = await Promise.all([db.sessions.orderBy('order').toArray(), db.solves.orderBy('date').toArray()])
-    if (format === 'backup') download(`cadence-backup-${stamp()}.json`, makeBackup(sessions, solves))
-    else download(`cstimer-export-${stamp()}.txt`, toCstimer(sessions, solves))
+    if (format === 'backup') {
+      try { download(`cadence-backup-${stamp()}.json`, makeBackup(sessions, solves, snapshot(solves))) }
+      catch { toast('Could not create a backup. Check access to device storage.') }
+    } else download(`cstimer-export-${stamp()}.txt`, toCstimer(sessions, solves))
   }
 
   const cube = (kind: CubeKind) => {
@@ -197,7 +222,7 @@ export function SettingsPage() {
             <Switch label="Performance mode" checked={s.performanceMode} onChange={(v) => setSettings({ performanceMode: v })} />
           </SettingsRow>
           <SettingsRow title="Theme" desc="System uses paper in light mode and graphite in dark.">
-            <button type="button" className="swatch" aria-pressed={s.theme === 'system'} onClick={() => setSettings({ theme: 'system' })}>
+            <button type="button" className="swatch" aria-pressed={!themePack && s.theme === 'system'} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: 'system' }) }}>
               <span style={{ background: 'linear-gradient(90deg, #f2f1ee 50%, #141416 50%)', padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                 <em className="split-sample">12.84</em>
               </span>
@@ -206,7 +231,7 @@ export function SettingsPage() {
             {(Object.keys(THEME_SWATCH) as (keyof typeof THEME_SWATCH)[]).map((t) => {
               const [bg, fg, acc] = THEME_SWATCH[t]
               return (
-                <button key={t} type="button" className="swatch" aria-pressed={s.theme === t} onClick={() => setSettings({ theme: t })}>
+                <button key={t} type="button" className="swatch" aria-pressed={!themePack && s.theme === t} onClick={() => { configure({ themePack: undefined }); setSettings({ theme: t }) }}>
                   <span style={{ background: bg, color: fg, padding: '8px 10px', fontSize: 18, fontWeight: 500 }}>
                     12.84
                     <i style={{ background: acc }} />
@@ -286,7 +311,7 @@ export function SettingsPage() {
           </SettingsRow>
             </>
           )}
-          {(active === 'layout' || active === 'extensions') && <Workshop key={active} section={active} />}
+          {(active === 'layout' || active === 'extensions') && <Suspense fallback={<p role="status">Loading settings…</p>}><Workshop key={active} section={active} /></Suspense>}
           {active === 'devices' && (
             <>
           <SettingsRow
@@ -329,7 +354,7 @@ export function SettingsPage() {
           )}
           {active === 'data' && (
             <>
-          <SettingsRow id="import" title="Import from csTimer" desc="A csTimer export or a Cadence backup. Drop it here or pick the file. You see a preview first, and solves you already have are skipped.">
+          <SettingsRow id="import" title="Import solves or restore a backup" desc="A csTimer export or a Cadence backup. Drop it here or pick the file. You see a preview first, and solves you already have are skipped.">
             <ScrollHere when={location.hash.endsWith('?import')} />
             <input ref={file} type="file" accept=".json,.txt,application/json,text/plain" className="visually-hidden" id="import-file" onChange={(e) => e.target.files?.[0] && void onImport(e.target.files[0])} />
             <button type="button" className="btn primary" disabled={busy} onClick={() => file.current?.click()}>
@@ -337,7 +362,7 @@ export function SettingsPage() {
             </button>
           </SettingsRow>
 
-          <SettingsRow title="Export" desc="A Cadence backup, or a file for csTimer.">
+          <SettingsRow title="Export" desc="Cadence backups include solves, layouts, extension settings, packs and private lesson notes. The csTimer file contains solve history.">
             <button type="button" className="btn" onClick={() => void exportAll('backup')}>Backup (.json)</button>
             <button type="button" className="btn" onClick={() => void exportAll('cstimer')}>csTimer format</button>
           </SettingsRow>
@@ -372,7 +397,7 @@ export function SettingsPage() {
       </div>
 
       <AnimatePresence>
-        {preview && <ImportDialog preview={preview} onCancel={() => setPreview(null)} onConfirm={() => void confirmImport(preview)} />}
+        {preview && <ImportDialog preview={preview} onCancel={() => setPreview(null)} onConfirm={restore => void confirmImport(preview, restore)} />}
       </AnimatePresence>
 
       <AnimatePresence>

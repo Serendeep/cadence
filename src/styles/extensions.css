@@ -1,0 +1,12 @@
+.extension-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.extension-row span { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.extension-row small { display: block; color: var(--dim); margin-top: 4px; }
+.extensions a { color: var(--acc); }
+.extensions [role="status"]:empty { display: none; }

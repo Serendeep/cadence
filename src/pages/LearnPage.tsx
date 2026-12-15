@@ -1,47 +1,64 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../lib/db'
 import { formatSolve } from '../lib/time'
 import { LessonPlayer } from '../components/LessonPlayer'
 import { useSessionData } from '../hooks/useSessionData'
 import { EVENTS, eventById } from '../lib/events'
-import { lessons, resolveLesson, type Lesson } from '../lib/lessons'
+import { curriculum } from '../lib/curriculum'
+import { lessonStep, resume } from '../lib/study'
+import { startingMoves } from '../lib/packMoves'
+import { RecognitionQuiz } from '../components/RecognitionQuiz'
+import { LessonNotebook } from '../components/LessonNotebook'
+import { resolveLesson, type Lesson } from '../lib/lessons'
 import { DRILL_NAMES, PLL_CASES, OLL_CASES } from '../lib/drills'
 import { startDrill } from '../lib/drillMode'
 import { recordAttempt, useReviews, useWorkshop, type Review } from '../lib/workshop'
 import { toast } from '../lib/toast'
-import { DRILL_KINDS, type Solve } from '../lib/types'
+import { DRILL_KINDS, type DrillKind, type Solve } from '../lib/types'
+import '../styles/learn.css'
+
+function practise(event: string, kind: DrillKind, cases: string[] | null = null) {
+  void startDrill(kind, event, cases).then(() => location.assign('#/timer'), () => toast('Could not start practice.'))
+}
 
 export default function LearnPage() {
   const data = useSessionData()
-  const query = new URLSearchParams(location.hash.split('?')[1])
-  const [choice, setChoice] = useState(query.get('event'))
+  const [hash, setHash] = useState(location.hash)
+  useEffect(() => {
+    const read = () => setHash(location.hash)
+    window.addEventListener('hashchange', read)
+    return () => window.removeEventListener('hashchange', read)
+  }, [])
+  const query = new URLSearchParams(hash.split('?')[1])
+  const choice = query.get('event')
   const event = eventById(choice ?? data.session?.event ?? '333')
   const solveId = Number(query.get('solve'))
   const solve = solveId ? data.solves.find(s => s.id === solveId && s.event === event.id) : undefined
   return <div className="page learn">
     <div className="pagehead">
       <h1>Learn</h1>
-      <select aria-label="Learning puzzle" value={event.id} onChange={e => setChoice(e.target.value)}>
+      <select aria-label="Learning puzzle" value={event.id} onChange={e => location.assign('#/learn?event=' + e.target.value)}>
         {EVENTS.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
     </div>
-    {!data.loading && <Library key={event.id} event={event.id} solve={solve} />}
+    {!data.loading && <Library key={event.id + hash} event={event.id} solve={solve} />}
   </div>
 }
 
 function Library({ event, solve }: { event: string; solve?: Solve }) {
   const { packs } = useWorkshop()
   const { reviews, update } = useReviews(event)
-  const savedIds = Object.keys(reviews).filter(id => /^solve-\d+$/.test(id) && (reviews[id].saved || reviews[id].tries || reviews[id].note)).join(',')
+  const savedIds = Object.keys(reviews).filter(id => /^solve-\d+$/.test(id) && (reviews[id].saved || reviews[id].tries || reviews[id].note || reviews[id].collections?.length || reviews[id].step)).join(',')
   const retries = useLiveQuery(async () => {
     if (!savedIds) return []
     const records = await db.solves.bulkGet(savedIds.split(',').map(id => Number(id.slice(6))))
     return records.filter((s): s is Solve => s?.event === event && s.id !== solve?.id)
   }, [event, savedIds, solve?.id])
   const cube = event === '333' || event === '333oh'
+  const paths = useMemo(() => curriculum(event), [event])
   const groups = useMemo(() => {
-    const groups: { name: string; items: Lesson[] }[] = [{ name: 'Essentials', items: lessons(event) }]
+    const groups = [...paths]
     const retry = (s: Solve): Lesson => ({ id: 'solve-' + s.id, title: s === solve ? 'Retry this scramble' : formatSolve(s) + ' · ' + new Date(s.date).toLocaleDateString(), steps: [
       'Set up the scramble on your puzzle. Find one point where you hesitated.',
       'Try it slowly. Reset to the same scramble and plan through that point.',
@@ -52,42 +69,73 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
     for (const pack of packs.filter(p => p.event === event)) groups.push({ name: pack.title, items: pack.lessons.map(l => ({ ...resolveLesson(pack, l), id: pack.id + '/' + l.id })) })
     if (cube) for (const [name, cases] of Object.entries({ OLL: OLL_CASES, PLL: PLL_CASES })) {
       groups.push({ name, items: Object.entries(cases).map(([id, alg]) => ({
-        id: name + id, title: name + ' ' + id, alg,
+        id: name + id, title: name === 'OLL' ? id : 'PLL ' + id, alg,
         steps: [name === 'OLL' ? 'Look at the pattern of top-colour stickers, including the sides.' : 'Find matching pairs and bars around the sides of the top layer.', 'Copy the starting angle. Step through the moves and watch the pieces return.', 'Hide the moves and recognise the case before turning.'],
       })) })
     }
     return groups
-  }, [event, solve, packs, cube, retries])
+  }, [event, solve, packs, cube, retries, paths])
   const [expanded, expand] = useState(false)
-  const [selected, select] = useState(() => {
-    const query = new URLSearchParams(location.hash.split('?')[1])
-    const lesson = groups[0].items.find(l => l.id === query.get('lesson'))
-    if (lesson) return lesson.id
-    const pack = query.get('pack')
-    return groups.flatMap(g => g.items).find(l => pack && l.id.startsWith(pack + '/'))?.id ?? groups[0].items[0].id
-  })
-  const [filter, setFilter] = useState('All')
-  const [now, setNow] = useState(Date.now)
   const all = groups.flatMap(g => g.items)
+  const [selected, select] = useState(() => resume(all, reviews, new URLSearchParams(location.hash.split('?')[1])))
+  const [quiz, setQuiz] = useState(false)
+  const collections = [...new Set(all.flatMap(l => reviews[l.id]?.collections ?? []))].sort()
+  const [requestedFilter, setFilter] = useState('All')
+  const filter = requestedFilter.startsWith('@') && !collections.includes(requestedFilter.slice(1)) ? 'All' : requestedFilter
+  const [now, setNow] = useState(Date.now)
   const due = (l: Lesson) => (reviews[l.id]?.due ?? Infinity) <= now
-  const visible = (l: Lesson) => filter === 'All' || (filter === 'Saved' ? reviews[l.id]?.saved : due(l))
+  const visible = (l: Lesson) => {
+    if (filter === 'All') return true
+    if (filter === 'Saved') return reviews[l.id]?.saved
+    if (filter === 'Due') return due(l)
+    return reviews[l.id]?.collections?.includes(filter.slice(1))
+  }
   const item = all.find(l => l.id === selected) ?? all[0]
+  const group = groups.find(g => g.items.includes(item))!
+  // The first three characters of each legacy case ID name the drill.
+  const caseKind = item.id.startsWith('OLL') ? 'oll' : item.id.startsWith('PLL') ? 'pll' : undefined
+  const cases = !!caseKind
+  const pool = cases ? group.items : paths.flatMap(p => p.items)
+  useEffect(() => { update(item.id, { opened: Date.now() }) }, [item.id, update])
+  const open = (id: string) => {
+    const params = new URLSearchParams({ event, lesson: id })
+    if (/^solve-\d+$/.test(id)) params.set('solve', id.slice(6))
+    history.replaceState(history.state, '', '#/learn?' + params)
+    select(id)
+    expand(false)
+    setQuiz(false)
+  }
   const replay = item.id === 'solve-' + solve?.id ? solve : retries?.find(s => item.id === 'solve-' + s.id)
   const review = reviews[item.id] ?? {}
-  const next = all.slice(all.indexOf(item) + 1).find(visible) ?? all.find(visible)
+  const sequence = filter === 'All' ? group.items : all
+  const next = sequence.slice(sequence.indexOf(item) + 1).find(visible) ?? (filter === 'All' ? undefined : all.find(visible))
+  const complete = (l: Lesson) => reviews[l.id]?.completed ?? !!reviews[l.id]?.streak
   return <div className="study">
     <button className="btn lesson-picker" aria-expanded={expanded} onClick={() => expand(!expanded)}>{expanded ? 'Close lessons' : 'Browse lessons'} · {all.length}</button>
     <aside className={'library' + (expanded ? ' expanded' : '')}>
+      <label className="goal">Goal
+        <select value={groups.indexOf(group)} onChange={e => {
+          const items = groups[Number(e.target.value)].items
+          setFilter('All')
+          open(resume(items, reviews, new URLSearchParams()))
+        }}>
+          {groups.map((g, i) => <option key={i} value={i}>{g.name}</option>)}
+        </select>
+      </label>
       <div className="study-actions">{['All', 'Saved', 'Due'].map(f => <button key={f} className="textbtn" aria-pressed={filter === f} onClick={() => {
         setFilter(f)
         setNow(Date.now())
       }}>{f}{f === 'Due' && ' · ' + all.filter(due).length}</button>)}</div>
+      {collections.length > 0 && <select aria-label="Filter by collection" value={filter.startsWith('@') ? filter : 'All'} onChange={e => setFilter(e.target.value)}>
+        <option value="All">All collections</option>
+        {collections.map(c => <option key={c} value={'@' + c}>{c}</option>)}
+      </select>}
       <div className="syllabus">
         {groups.map((g,i) => {
           const list = g.items.filter(visible)
-          return list.length > 0 && <details key={i} open={i === 0 || filter !== 'All' || list.includes(item)}>
-            <summary>{g.name} · {list.length}</summary>
-            {list.map(l => <button key={l.id} aria-current={l === item ? 'step' : undefined} onClick={() => { select(l.id); expand(false) }}>{l.title}<span>{reviews[l.id]?.streak ? '✓' : ''}</span></button>)}
+          return list.length > 0 && <details key={i} open={filter !== 'All' || list.includes(item)}>
+            <summary>{g.name} · {list.filter(complete).length}/{list.length}</summary>
+            {list.map(l => <button key={l.id} aria-current={l === item ? 'step' : undefined} onClick={() => open(l.id)}>{l.title}<span>{complete(l) ? '✓' : ''}</span></button>)}
           </details>
         })}
         {!all.some(visible) && <p className="dim">{filter === 'Due' ? 'No reviews due.' : 'Save a lesson to find it here.'}</p>}
@@ -95,35 +143,50 @@ function Library({ event, solve }: { event: string; solve?: Solve }) {
       <a className="textbtn" href="#/settings/extensions">Add lesson packs</a>
     </aside>
     <div className="lesson">
-      <LessonView key={item.id} item={item} event={event} review={review} scramble={replay?.scramble}
-        change={r => { update(item.id, r); setNow(Date.now()) }} next={next && next !== item ? () => select(next.id) : undefined} />
+      <div className="study-actions chapter">
+        <span>{group.name} · Chapter {group.items.indexOf(item) + 1} of {group.items.length}</span>
+        <button className="textbtn" onClick={() => setQuiz(!quiz)}>{quiz ? 'Back to lesson' : 'Recognition quiz'}</button>
+      </div>
+      {quiz ? <RecognitionQuiz event={event} items={pool} names={cases} open={open} /> : <>
+      <LessonView collections={collections} key={item.id} item={item} event={event} review={review} scramble={replay?.scramble}
+        change={r => { update(item.id, r); setNow(Date.now()) }} next={next && next !== item ? () => open(next.id) : undefined} />
       {cube && <details className="practice-links"><summary>Timed practice</summary>
         <p className="dim">Open a separate practice session. Your main averages stay unchanged.</p>
-        <div className="study-actions">{DRILL_KINDS.map(kind => <button className="btn" key={kind} onClick={() => void startDrill(kind, event).then(() => location.assign('#/timer'), () => toast('Could not start practice.'))}>{DRILL_NAMES[kind]}</button>)}</div>
+        <div className="study-actions">
+          {caseKind && <button className="btn primary" onClick={() => practise(event, caseKind, [item.id.slice(3)])}>Practise {item.title}</button>}
+          {DRILL_KINDS.map(kind => <button className="btn" key={kind} onClick={() => practise(event, kind)}>{DRILL_NAMES[kind]}</button>)}</div>
       </details>}
+      <div className="study-actions lesson-links">
+        <a className="textbtn" href="#/timer">Session timer</a>
+        <a className="textbtn" href="#/insights">Session Insights</a>
+      </div>
+      </>}
     </div>
   </div>
 }
 
-function LessonView({ item, event, review, scramble, change, next }: {
-  item: Lesson; event: string; review: Review; scramble?: string; change: (r: Review) => void; next?: () => void
+function LessonView({ collections, item, event, review, scramble, change, next }: {
+  collections: string[]; item: Lesson; event: string; review: Review; scramble?: string; change: (r: Review) => void; next?: () => void
 }) {
-  const [step, go] = useState(0)
-  const [attempts, setAttempts] = useState<boolean[]>([])
+  const [variant, play] = useState('')
+  const step = lessonStep(item, review)
+  const go = (step: number) => change({ step, attempts: [] })
+  const demo = variant ? { ...item, setup: startingMoves(item), alg: variant } : scramble ? { ...item, setup: scramble } : item
+  const attempts = review.attempts ?? []
   const [solution, setSolution] = useState('')
   const practice = step === item.steps.length
   const result = attempts.length === 3
   const rate = (clean: boolean) => {
-    setAttempts([...attempts, clean])
-    change(recordAttempt(review, clean, Date.now()))
+    change({ ...recordAttempt(review, clean, Date.now()), attempts: [...attempts, clean], completed: !!review.completed || attempts.length === 2 })
   }
   return <>
-    <div className="lesson-title"><h2>{item.title}</h2><button className="btn ghost" aria-pressed={!!review.saved} onClick={() => change({ ...review, saved: !review.saved })}>{review.saved ? 'Saved' : 'Save'}</button></div>
-    <LessonPlayer event={event} item={scramble ? { ...item, setup: scramble } : item} />
+    <div className="lesson-title"><h2>{item.title}</h2><button className="btn ghost" aria-pressed={!!review.saved} onClick={() => change({ saved: !review.saved })}>{review.saved ? 'Saved' : 'Save'}</button></div>
+    <LessonPlayer key={variant} event={event} item={demo} />
+    {variant && <button className="textbtn" onClick={() => play('')}>My algorithm · Restore lesson moves</button>}
     <div className="lesson-step" aria-live="polite">
       {!practice ? <>
         <small>Step {step + 1} of {item.steps.length}</small>
-        <p key={step}>{item.steps[step]}</p>
+        <p key={step}>{variant ? 'Play your version and check the final position. Restore the lesson moves to follow the written steps.' : item.steps[step]}</p>
       </> : result ? <>
         <small>Set complete</small>
         <p>{attempts.filter(Boolean).length} of 3 clean · Review {new Date(review.due!).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
@@ -131,14 +194,15 @@ function LessonView({ item, event, review, scramble, change, next }: {
       <div className="study-actions">
         {step > 0 && <button className="btn ghost" onClick={() => go(step - 1)}>Back</button>}
         {!practice ? <button className="btn primary" onClick={() => go(step + 1)}>{step + 1 === item.steps.length ? 'Practise' : 'Next step'}</button> :
-          result ? <><button className="btn" onClick={() => setAttempts([])}>Repeat set</button>{next && <button className="btn primary" onClick={next}>Next lesson</button>}</> :
+          result ? <><button className="btn" onClick={() => change({ attempts: [] })}>Repeat set</button>{next && <button className="btn primary" onClick={next}>Next lesson</button>}</> :
           <><button className="btn" onClick={() => rate(false)}>Needs work</button><button className="btn primary" onClick={() => rate(true)}>Clean</button></>}
       </div>
     </div>
     {event === '333fm' && <label>Solution · {solution.trim() ? solution.trim().split(/\s+/).filter(m => /^[URFDLB]w?[2']?$/.test(m)).length : 0} face or wide turns
       <input type="text" value={solution} onChange={e => setSolution(e.target.value)} placeholder="R U R' …" /></label>}
+    <LessonNotebook {...{ event, item, review, change, collections, variant, play }} />
     <details className="practice-links"><summary>Notes{review.note && ' · Saved'}</summary>
-      <textarea aria-label="Lesson notes" value={review.note ?? ''} maxLength={2000} onChange={e => change({ ...review, note: e.target.value })} />
+      <textarea aria-label="Lesson notes" value={review.note ?? ''} maxLength={2000} onChange={e => change({ note: e.target.value })} />
     </details>
   </>
 }

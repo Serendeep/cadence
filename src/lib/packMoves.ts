@@ -10,7 +10,7 @@ export function startingMoves(lesson: Lesson) {
 
 /** The Square-1 model represents a corner as two adjacent 30-degree wedges.
  * Check both ends of each cut before the model can split a physical corner. */
-function blocked(pieces: number[]) {
+export function blocked(pieces: number[]) {
   return [[11, 0], [5, 6], [23, 12], [17, 18]].some(([i, j]) => {
     const a = pieces[i], b = pieces[j]
     const first = Math.min(a, b)
@@ -18,7 +18,8 @@ function blocked(pieces: number[]) {
   })
 }
 
-export async function validatePack(raw: string) {
+export async function validatePack(raw: string, signal?: AbortSignal) {
+  signal?.throwIfAborted()
   const pack = parsePack(raw)
   if (pack.version === 1) return pack
   const puzzle = await puzzles[twistyPuzzle(pack.event)].kpuzzle()
@@ -38,7 +39,14 @@ export async function validatePack(raw: string) {
       throw Error('Check the setup and algorithm for “' + title + '”. They must be legal on ' + eventById(pack.event).name + '.')
     }
   }
-  for (const [title, setup] of Object.entries(pack.states ?? {})) check(title, { id: title, title, setup, steps: [] })
-  for (const lesson of pack.lessons) check(lesson.title, resolveLesson(pack, lesson))
+  const states = Object.entries(pack.states ?? {}).map(([title, setup]) => ({ id: title, title, setup, steps: [] }))
+  const entries = [...states, ...pack.lessons.map(lesson => resolveLesson(pack, lesson))]
+  for (const [i, lesson] of entries.entries()) {
+    if (signal && i % 4 === 0) {
+      await new Promise(resolve => setTimeout(resolve, 0))
+      signal.throwIfAborted()
+    }
+    check(lesson.title, lesson)
+  }
   return pack
 }
