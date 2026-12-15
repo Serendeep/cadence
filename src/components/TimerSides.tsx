@@ -1,20 +1,28 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useMemo } from 'react'
 import { useEventSolves } from '../hooks/useSessionData'
-import { eventById } from '../lib/events'
+import { eventById, twistySupports } from '../lib/events'
 import { setSettings, useSettings } from '../lib/settings'
 import { useCalculation } from '../hooks/useCalculation'
 import { rollingAverage, type SessionStats } from '../lib/stats'
 import { DNF, formatMs, formatSolve, solveValue } from '../lib/time'
 import type { Session, Solve } from '../lib/types'
-import type { Layout } from '../lib/workshop'
+import { useWorkshop } from '../lib/workshop'
+import { arrange, widgets, type Layout, type Widget } from '../lib/layouts'
+import { scrambledState } from '../lib/smartSolve'
+import { TimerTools } from './TimerTools'
+import { CubeNet, Twisty } from './Cube'
 import { Segmented } from './Bits'
+import '../styles/layouts.css'
 
 const TREND = 50
 const AVG_ROWS = [5, 12, 50, 100, 1000] as const
 
 interface SidesProps {
   layout: Layout
+  sides?: boolean
+  busy: boolean
+  scramble: string | null
   session: Session | undefined
   solves: Solve[]
   values: number[]
@@ -22,66 +30,87 @@ interface SidesProps {
   decimals: 2 | 3
 }
 
-/** Recent times on the left, averages and a trend on the right; CSS shows them only where they clear the time. */
-export const TimerSides = memo(function TimerSides({ layout, session, solves, values, stats, decimals }: SidesProps) {
-  const { sideScope } = useSettings()
+export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves, values, stats, decimals, sides = false, busy, scramble }: SidesProps) {
+  const { sideScope, scramblePreview } = useSettings()
+  const { seconds } = useWorkshop()
+  const { before, after } = arrange(layout, scramblePreview, sides)
   const event = session?.event ?? '333'
-  const eventSolves = useEventSolves(event, (layout.trend || layout.averages) && sideScope === 'event')
+  const scoped = layout.trend || layout.averages || (layout.stats ?? layout.averages)
+  const eventSolves = useEventSolves(event, scoped && sideScope === 'event')
   const eventValues = useMemo(() => eventSolves?.map(solveValue) ?? [], [eventSolves])
   const eventStats = useCalculation('stats', eventValues)
-  if (!solves.length) return null
-  // until every solve of the event has loaded, the session's numbers stand in
   const [shownValues, shown] = sideScope === 'event' && eventSolves && eventStats ? [eventValues, eventStats] : [values, stats]
-  return (
-    <>
-      {layout.recent > 0 && <RecentList layout={layout} solves={solves} values={values} best={stats.best} />}
-      {(layout.trend || layout.averages) && <aside className={'side chrome ' + (layout.swap ? 'left' : 'right')} aria-label="Statistics">
-        <Segmented
-          id="side-scope"
-          label="Scope"
-          value={sideScope}
-          onChange={(v) => setSettings({ sideScope: v })}
-          options={[
-            { value: 'session', label: session?.name ?? 'Session' },
-            { value: 'event', label: `All ${eventById(event).short}` },
-          ]}
-        />
-        {layout.trend && <Trend values={shownValues} />}
-        {layout.averages && <>
-        <table className="avgtable num">
-          <thead>
-            <tr><th /><th>current</th><th>best</th></tr>
-          </thead>
-          <tbody>
-            {shown.mo3 != null && <tr><th>mo3</th><td>{formatMs(shown.mo3, decimals)}</td><td /></tr>}
-            {AVG_ROWS.filter((n) => shown.count >= n).map((n) => (
-              <tr key={n}>
-                <th>ao{n}</th>
-                <td>{formatMs(shown.current[n], decimals)}</td>
-                {/* red only when the current average is the best one */}
-                <td className={shown.current[n] != null && shown.current[n] === shown.bestAvg[n] ? 'acc' : 'faded'}>{formatMs(shown.bestAvg[n], decimals)}</td>
-              </tr>
-            ))}
-            <tr><th>single</th><td>{formatMs(shownValues.at(-1), decimals)}</td><td className={shownValues[shownValues.length - 1] === shown.best ? 'acc' : 'faded'}>{formatMs(shown.best, decimals)}</td></tr>
-          </tbody>
-        </table>
-        <div className="sidefoot">
-          <span>mean <b className="num">{formatMs(shown.mean, decimals)}</b></span>
-          {shown.sd != null && <span>σ <b className="num">{formatMs(shown.sd, decimals)}</b></span>}
-          <span>worst <b className="num">{formatMs(shown.worst, decimals)}</b></span>
-          {shown.dnf > 0 && <span>DNF <b className="num">{shown.dnf}</b></span>}
-        </div>
-        </>}
-      </aside>}
-    </>
-  )
+  const scopeSlot = [...before, ...after].find(slot => slot === 'averages' || slot === 'stats' || slot === 'trend')
+
+  function content(slot: Widget, large: boolean) {
+    if (slot === 'extensions') return <TimerTools values={values} event={event} />
+    if (slot === 'preview') return scramble && <Preview event={event} scramble={scramble} large={large} />
+    if (slot === 'goals') {
+      const last = values.at(-1)
+      return <div>Goal · under {seconds}s {last != null && <b className={last < seconds * 1000 ? 'good' : 'bad'}>{formatMs(last, decimals)}</b>}</div>
+    }
+    if (!solves.length) return null
+    if (slot === 'recent') return <RecentList layout={layout} solves={solves} values={values} best={stats.best} />
+    if (slot === 'trend') return <Trend values={shownValues} />
+    if (slot === 'stats') return <div className="sidefoot">
+      <span>solves <b>{shown.count}</b></span>
+      <span>best <b>{formatMs(shown.best, decimals)}</b></span>
+      <span>mean <b>{formatMs(shown.mean, decimals)}</b></span>
+      {shown.sd != null && <span>σ <b>{formatMs(shown.sd, decimals)}</b></span>}
+      <span>worst <b>{formatMs(shown.worst, decimals)}</b></span>
+      {shown.dnf > 0 && <span>DNF <b>{shown.dnf}</b></span>}
+    </div>
+    return (
+      <table className="avgtable num">
+        <thead>
+          <tr><th /><th>current</th><th>best</th></tr>
+        </thead>
+        <tbody>
+          {shown.mo3 != null && <tr><th>mo3</th><td>{formatMs(shown.mo3, decimals)}</td><td /></tr>}
+          {AVG_ROWS.filter((n) => shown.count >= n).map((n) => (
+            <tr key={n}>
+              <th>ao{n}</th>
+              <td>{formatMs(shown.current[n], decimals)}</td>
+              {/* red only when the current average is the best one */}
+              <td className={shown.current[n] != null && shown.current[n] === shown.bestAvg[n] ? 'acc' : 'faded'}>{formatMs(shown.bestAvg[n], decimals)}</td>
+            </tr>
+          ))}
+          <tr><th>single</th><td>{formatMs(shownValues.at(-1), decimals)}</td><td className={shownValues[shownValues.length - 1] === shown.best ? 'acc' : 'faded'}>{formatMs(shown.best, decimals)}</td></tr>
+        </tbody>
+      </table>
+    )
+  }
+
+  function group(slots: Widget[], position: string) {
+    if (!slots.length) return null
+    return <div className={'side chrome widget-group ' + position} inert={busy}>
+      {slots.map(slot => {
+        const large = layout.large?.includes(slot) ?? false
+        return <section key={slot} aria-label={widgets[slot]} className={large ? 'large' : undefined}>
+          {slot === scopeSlot && solves.length > 0 && <Segmented
+            id="side-scope" label="Scope" value={sideScope} onChange={v => setSettings({ sideScope: v })}
+            options={[{ value: 'session', label: session?.name ?? 'Session' }, { value: 'event', label: 'All ' + eventById(event).short }]}
+          />}
+          {content(slot, large)}
+        </section>
+      })}
+    </div>
+  }
+  return <>{group(before, 'left')}{group(after, sides ? 'right' : 'below')}</>
 })
+
+function Preview({ event, scramble, large }: { event: string; scramble: string; large: boolean }) {
+  const puzzle = eventById(event)
+  const state = useMemo(() => puzzle.is3x3 ? scrambledState(scramble) : null, [puzzle, scramble])
+  if (state) return <CubeNet state={state} size={large ? 14 : 9} />
+  return twistySupports(event) && <Twisty event={event} setup={scramble} label={'Scramble preview for ' + puzzle.name} />
+}
 
 function RecentList({ layout, solves, values, best }: { layout: Layout; solves: Solve[]; values: number[]; best: number | null }) {
   const start = Math.max(0, solves.length - layout.recent)
   const rows = solves.slice(start).map((s, k) => ({ s, i: start + k })).reverse()
   return (
-    <aside className={'side chrome ' + (layout.swap ? 'right' : 'left')} aria-label="Recent solves">
+    <>
       <h3>Recent solves</h3>
       <ol>
         <AnimatePresence initial={false}>
@@ -93,7 +122,7 @@ function RecentList({ layout, solves, values, best }: { layout: Layout; solves: 
           ))}
         </AnimatePresence>
       </ol>
-    </aside>
+    </>
   )
 }
 

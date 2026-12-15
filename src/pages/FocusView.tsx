@@ -2,17 +2,15 @@ import { TimerDigits } from '../components/TimerDigits'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
 import { useDevices } from '../lib/deviceStore'
-import { eventById, isBlind, twistySupports } from '../lib/events'
-import { scrambledState } from '../lib/smartSolve'
+import { eventById, isBlind } from '../lib/events'
+import { layoutKey } from '../lib/layouts'
 import { isFocused, type TimerResult } from '../lib/timerMachine'
 import { effective, formatMs, parseTyped } from '../lib/time'
 import type { InputSource, Penalty } from '../lib/types'
 import { DrillBanner } from '../components/DrillBanner'
-import { CubeNet, Twisty } from '../components/Cube'
 import { Results } from '../components/Results'
 import { defaultLayout, useScreen, useWorkshop } from '../lib/workshop'
-import { TimerTools } from '../components/TimerTools'
-import { TimerSides, Trend } from '../components/TimerSides'
+import { TimerWidgets } from '../components/TimerSides'
 import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
 import type { TimerViewProps } from './timerTypes'
@@ -74,12 +72,12 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
   const ev = eventById(data.session?.event ?? '333')
   const screen = useScreen()
   const prefs = useWorkshop()
-  const layout = prefs.layouts[ev.id + ':' + screen] ?? defaultLayout(screen)
-  const showPreview = layout.preview ?? settings.scramblePreview
-  const preview = useMemo(() => (showPreview && scramble && ev.is3x3 ? scrambledState(scramble) : null), [showPreview, scramble, ev.is3x3])
+  const layout = prefs.layouts[layoutKey(ev.id, screen)] ?? defaultLayout(screen)
+  const widgets = <TimerWidgets layout={layout} sides={screen === 'wide'} busy={focused} scramble={scramble}
+    session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
 
   return (
-    <div className={'page timer-page' + (layout.averages ? '' : ' no-averages')} onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
+    <div className="page timer-page" onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
       <div className="band top">
         <TimerConfigBar data={data} settings={settings} />
         {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
@@ -98,7 +96,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
             active={focused}
           />
         )}
-        {screen === 'wide' && (layout.recent > 0 || layout.averages || layout.trend) && <TimerSides layout={layout} session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />}
+        {screen === 'wide' && widgets}
       </div>
 
       <div className="band bottom chrome">
@@ -106,28 +104,18 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
         {data.loading ? (
           <div className="hint" role="status">Loading session…</div>
         ) : data.solves.length > 0 ? (
-          <Results personalBest={personalBest} solves={data.solves} stats={data.stats} decimals={dec} />
+          <Results personalBest={personalBest} solves={data.solves} stats={data.stats} />
         ) : (
           <div className="results firstrun">
             <a href="#/settings?import">Import from csTimer</a>
             <a href="#/settings?devices">Connect a timer or cube</a>
           </div>
         )}
-        <TimerTools values={data.values} event={ev.id} />
-        {screen === 'compact' && (layout.recent > 0 || layout.trend) && <div className={'compact-info' + (layout.swap ? ' reversed' : '')}>
-          {layout.recent > 0 && <div className="num">{data.values.slice(-layout.recent).reverse().map(v => formatMs(v, dec)).join('  ·  ')}</div>}
-          {layout.trend && <Trend values={data.values} />}
-        </div>}
+        {screen === 'compact' && widgets}
         {!typing && <div className="keys">
           <kbd>space</kbd> start · <kbd>esc</kbd> cancel · any key stops
         </div>}
       </div>
-
-      {showPreview && scramble && (
-        <div className={screen === 'wide' ? 'preview-corner chrome' : 'compact-preview chrome'}>
-          {preview ? <CubeNet state={preview} size={10} /> : twistySupports(ev.id) && <Twisty event={ev.id} setup={scramble} label={`Scramble preview for ${ev.name}`} />}
-        </div>
-      )}
     </div>
   )
 }
