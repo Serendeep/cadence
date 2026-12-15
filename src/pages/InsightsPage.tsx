@@ -38,10 +38,11 @@ export function InsightsPage() {
   const event = session?.event ?? '333'
   const eventSolves = useEventSolves(event, scope === 'event')
   const solves = scope === 'session' ? sessionSolves : eventSolves ?? NO_SOLVES
-  const eventValues = useMemo(() => scope === 'event' ? solves.map(solveValue) : [], [scope, solves])
+  const sameHistory = solves === sessionSolves
+  const eventValues = useMemo(() => sameHistory ? [] : solves.map(solveValue), [sameHistory, solves])
   const eventStats = useCalculation('stats', eventValues)
-  const values = scope === 'session' ? data.values : eventValues
-  const stats = scope === 'session' ? data.stats : eventStats
+  const values = sameHistory ? data.values : eventValues
+  const stats = sameHistory ? data.stats : eventStats
   const dates = useMemo(() => solves.map((s) => s.date), [solves])
   const analysis = useCalculation('analyse', values, 0, dates)
   const rolling = useCalculation('rolling', values, avgN)

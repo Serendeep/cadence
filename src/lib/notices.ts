@@ -77,8 +77,16 @@ export async function shareCadence(): Promise<void> {
 }
 
 async function practiceDays(): Promise<number> {
-  const dates = (await db.solves.orderBy('date').keys()) as number[]
-  return new Set(dates.map((d) => new Date(d).toDateString())).size
+  // Skip to the next local midnight instead of reading every solve for a three-day check.
+  let start = -Infinity
+  let days = 0
+  while (days < STAR_DAYS) {
+    const row = await db.solves.where('date').aboveOrEqual(start).first()
+    if (!row) break
+    days++
+    start = new Date(row.date).setHours(24, 0, 0, 0)
+  }
+  return days
 }
 
 /** Whether `current` is an update the person has not seen the notes for. A fresh install has nothing to report. */

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { db, ensureSession, latestSolve } from '../lib/db'
 import { setSettings, useSettings } from '../lib/settings'
 import { sessionStats } from '../lib/stats'
@@ -75,5 +75,15 @@ const NO_COUNTS: ReadonlyMap<number, number> = new Map()
 
 /** Every solve of one event across sessions, in date order, leaving out drill practice; undefined while loading. */
 export function useEventSolves(event: string, enabled = true): Solve[] | undefined {
-  return useLiveQuery(() => (enabled ? db.solves.orderBy('date').filter((s) => s.event === event && !s.drill).toArray() : NO_SOLVES), [event, enabled])
+  const { sessions, solves, loading } = useSessionData()
+  // With one session the live history already contains every event row, in date order.
+  const reuse = enabled && sessions.length === 1
+  const local = useMemo(() => {
+    if (!reuse || loading) return
+    const matches = (s: Solve) => s.event === event && !s.drill
+    return solves.every(matches) ? solves : solves.filter(matches)
+  }, [reuse, loading, solves, event])
+  const query = enabled && !reuse && sessions.length > 1
+  const rows = useLiveQuery<Solve[] | undefined>(() => query ? db.solves.orderBy('date').filter(s => s.event === event && !s.drill).toArray() : undefined, [event, query])
+  return reuse ? local : enabled ? rows : NO_SOLVES
 }

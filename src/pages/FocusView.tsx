@@ -123,7 +123,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
         </div>}
       </div>
 
-      {showPreview && scramble && (
+      {!focused && showPreview && scramble && (
         <div className={screen === 'wide' ? 'preview-corner chrome' : 'compact-preview chrome'}>
           {preview ? <CubeNet state={preview} size={10} /> : twistySupports(ev.id) && <Twisty event={ev.id} setup={scramble} label={`Scramble preview for ${ev.name}`} />}
         </div>

@@ -11,3 +11,14 @@ test('a notice raised mid-solve waits for the solve to end, and shows once', () 
   setSolving(false)
   expect(shown).toEqual(['idle', 'update'])
 })
+
+test('repeated background checks run once after timing', () => {
+  let checks = 0
+  const check = () => { checks++ }
+  setSolving(true)
+  whenNotSolving(check)
+  whenNotSolving(check)
+  expect(checks).toBe(0)
+  setSolving(false)
+  expect(checks).toBe(1)
+})

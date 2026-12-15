@@ -1,3 +1,4 @@
+import { waitForIdle, whenNotSolving } from './solving'
 import { useSyncExternalStore } from 'react'
 import { db, onDbChange, removeEmptyMainsOnce, withoutChangeEvents } from './db'
 import { finite, isObj, solveFields } from './importExport'
@@ -237,15 +238,20 @@ export function batchSize(records: readonly SyncRecord[]): number {
 }
 
 async function pushAndPull(): Promise<void> {
+  const token = state.token
   const startedAt = Date.now()
   let pending = await localChanges()
   const pushedTombstones = pending.filter((c) => c.deleted)
   let more = true
   while (pending.length || more) {
+    await waitForIdle()
+    if (token !== state.token) return
     const size = batchSize(pending)
     const batch = pending.slice(0, size)
     pending = pending.slice(size)
     const res = await postSync(batch)
+    await waitForIdle()
+    if (token !== state.token) return
     await applyRemote(res.changes)
     update({ version: res.version })
     more = res.more
@@ -294,7 +300,7 @@ let timer = 0
 function schedule(delay = DEBOUNCE_MS): void {
   if (!state.token) return
   window.clearTimeout(timer)
-  timer = window.setTimeout(() => void syncNow(), delay)
+  timer = window.setTimeout(() => whenNotSolving(syncNow), delay)
 }
 
 let answerSwitch: ((merge: boolean) => void) | null = null

@@ -55,7 +55,8 @@ export function startWebUpdates() {
     })
   })
   void register().catch(() => reportUpdate({ kind: 'error' }))
-  const check = () => { if (navigator.onLine) void checkForUpdates() }
+  const run = () => { if (navigator.onLine) void checkForUpdates() }
+  const check = () => whenNotSolving(run)
   window.setInterval(check, UPDATE_CHECK_MS)
   window.addEventListener('online', check)
   document.addEventListener('visibilitychange', () => {
