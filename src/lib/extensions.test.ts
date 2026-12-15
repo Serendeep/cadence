@@ -68,3 +68,22 @@ it('limits downloads even without a content length and rejects replacements', as
   request.mockResolvedValueOnce(Response.json(example))
   await expect(fetchUpdate(example, controller.signal)).rejects.toThrow()
 })
+
+it('limits generated scrambles to bundled puzzle models', async () => {
+  const generator = { version: 1, kind: 'puzzle', id: 'fto', title: 'Octahedron', event: 'fto', generator: true }
+  expect(await validateExtension(JSON.stringify(generator))).toEqual(generator)
+  await expect(validateExtension(JSON.stringify({ ...generator, event: 'other' }))).rejects.toThrow()
+  await expect(validateExtension(JSON.stringify({ ...generator, scrambles: ['F'] }))).rejects.toThrow()
+})
+
+it('plays the optional puzzle lessons on their own models', async () => {
+  const { PACK_EVENTS, twistyPuzzle } = await import('./events')
+  const { curriculum } = await import('./curriculum')
+  const { puzzles } = await import('cubing/puzzles')
+  for (const event of PACK_EVENTS) {
+    const model = await puzzles[twistyPuzzle(event.id)].kpuzzle()
+    for (const lesson of curriculum(event.id).flatMap(path => path.items)) {
+      expect(model.defaultPattern().applyAlg(lesson.alg!).isIdentical(model.defaultPattern())).toBe(false)
+    }
+  }
+})

@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import type { Layout, Screen } from './layouts'
-import { EVENTS } from './events'
+import { knownEvents, EVENTS, PACK_EVENTS } from './events'
 import { toast } from './toast'
 import type { Extra } from './extensions'
 import type { Pack } from './lessons'
@@ -78,7 +78,7 @@ export function clearWorkshop() {
   preferences = defaults
   listeners.forEach(fn => fn())
   localStorage.removeItem(key)
-  for (const event of EVENTS) localStorage.removeItem('cadence:reviews:' + event.id)
+  for (const event of knownEvents) localStorage.removeItem('cadence:reviews:' + event.id)
 }
 export const getWorkshop = () => preferences ??= read<Preferences>(key, defaults)
 export const useWorkshop = () => useSyncExternalStore(subscribe, getWorkshop)
@@ -106,4 +106,10 @@ export function useReviews(event: string) {
     write(key, next)
   }, [key])
   return { reviews, update }
+}
+
+export function usePuzzleChoices(current?: string) {
+  const { extras } = useWorkshop()
+  return [...EVENTS, ...PACK_EVENTS.filter(event => event.id === current ||
+    extras.some(pack => pack.kind === 'puzzle' && pack.event === event.id))]
 }

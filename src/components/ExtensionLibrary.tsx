@@ -7,11 +7,14 @@ import { setSettings } from '../lib/settings'
 import { download, install, learnLink, remove } from '../lib/installation'
 import type { Pack } from '../lib/lessons'
 import { Switch } from './Bits'
+import octahedron from '../catalogue/examples/fto.json?raw'
+import redi from '../catalogue/examples/redi_cube.json?raw'
+import kilo from '../catalogue/examples/kilominx.json?raw'
 import tide from '../catalogue/examples/tide.json?raw'
 import pocket from '../catalogue/examples/pocket.json?raw'
 import '../styles/extensions.css'
 
-const examples = [tide, pocket].map(raw => ({ raw, pack: JSON.parse(raw) as Extension }))
+const examples = [tide, pocket, octahedron, redi, kilo].map(raw => ({ raw, pack: JSON.parse(raw) as Extension }))
 async function practice(pack: PuzzlePack) {
   const active = getWorkshop().practice
   const existing = active?.id === pack.id && await db.sessions.get(active.sessionId)

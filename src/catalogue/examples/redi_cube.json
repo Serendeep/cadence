@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "puzzle",
+  "id": "redi-cube",
+  "title": "Redi Cube",
+  "event": "redi_cube",
+  "generator": true
+}

@@ -1,9 +1,10 @@
+import { usePuzzleChoices } from '../lib/workshop'
 import { useState } from 'react'
 import { useSessionCounts, type SessionData } from '../hooks/useSessionData'
 import { createSession, updateSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
-import { EVENTS, eventById, isBlind } from '../lib/events'
+import { eventById, isBlind } from '../lib/events'
 import { setSettings, type InputMethod, type Settings } from '../lib/settings'
 import type { Session } from '../lib/types'
 import { Menu } from './Menu'
@@ -16,6 +17,7 @@ export function TimerConfigBar({ data, settings, competing }: { data: SessionDat
   const counts = useSessionCounts()
   const [showArchived, setShowArchived] = useState(false)
   const ev = eventById(data.session?.event ?? '333')
+  const choices = usePuzzleChoices(ev.id)
   const isOpen = (s: Session) => s.id === data.session?.id
   const archived = data.sessions.filter((s) => s.archived && !isOpen(s))
   const sessionItem = (s: Session) => ({
@@ -63,7 +65,7 @@ export function TimerConfigBar({ data, settings, competing }: { data: SessionDat
       <Menu
         label="Puzzle"
         trigger={<b>{ev.short}</b>}
-        items={EVENTS.map((e) => ({ key: e.id, label: e.name, checked: e.id === ev.id, onSelect: () => void chooseEvent(e.id) }))}
+        items={choices.map((e) => ({ key: e.id, label: e.name, checked: e.id === ev.id, onSelect: () => void chooseEvent(e.id) }))}
       />
       <Menu
         label="Session"

@@ -4,7 +4,7 @@ import { db } from '../lib/db'
 import { formatSolve } from '../lib/time'
 import { LessonPlayer } from '../components/LessonPlayer'
 import { useSessionData } from '../hooks/useSessionData'
-import { EVENTS, eventById } from '../lib/events'
+import { eventById } from '../lib/events'
 import { curriculum } from '../lib/curriculum'
 import { lessonStep, resume } from '../lib/study'
 import { startingMoves } from '../lib/packMoves'
@@ -13,7 +13,7 @@ import { LessonNotebook } from '../components/LessonNotebook'
 import { resolveLesson, type Lesson } from '../lib/lessons'
 import { DRILL_NAMES, PLL_CASES, OLL_CASES } from '../lib/drills'
 import { startDrill } from '../lib/drillMode'
-import { recordAttempt, useReviews, useWorkshop, type Review } from '../lib/workshop'
+import { recordAttempt, useReviews, usePuzzleChoices, useWorkshop, type Review } from '../lib/workshop'
 import { toast } from '../lib/toast'
 import { DRILL_KINDS, type DrillKind, type Solve } from '../lib/types'
 import '../styles/learn.css'
@@ -33,13 +33,14 @@ export default function LearnPage() {
   const query = new URLSearchParams(hash.split('?')[1])
   const choice = query.get('event')
   const event = eventById(choice ?? data.session?.event ?? '333')
+  const choices = usePuzzleChoices(event.id)
   const solveId = Number(query.get('solve'))
   const solve = solveId ? data.solves.find(s => s.id === solveId && s.event === event.id) : undefined
   return <div className="page learn">
     <div className="pagehead">
       <h1>Learn</h1>
       <select aria-label="Learning puzzle" value={event.id} onChange={e => location.assign('#/learn?event=' + e.target.value)}>
-        {EVENTS.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+        {choices.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
     </div>
     {!data.loading && <Library key={event.id + hash} event={event.id} solve={solve} />}

@@ -25,16 +25,26 @@ export const EVENTS: PuzzleEvent[] = [
   { id: '555bf', name: '5x5x5 Blindfolded', short: '5BLD', is3x3: false },
 ]
 
+// Only installed puzzle packs appear in pickers. Keep the metadata available
+// so removing a pack never relabels a saved session as a 3x3.
+export const PACK_EVENTS: PuzzleEvent[] = [
+  { id: 'fto', name: 'Face-Turning Octahedron', short: 'FTO', is3x3: false },
+  { id: 'redi_cube', name: 'Redi Cube', short: 'Redi', is3x3: false },
+  { id: 'kilominx', name: 'Kilominx', short: 'Kilominx', is3x3: false },
+]
+export const knownEvents = [...EVENTS, ...PACK_EVENTS]
+
 /** WCA blindfolded events have no inspection. */
 export const isBlind = (id: string): boolean => id.endsWith('bf')
 
-export const eventById = (id: string): PuzzleEvent => EVENTS.find((e) => e.id === id) ?? EVENTS[0]
+export const eventById = (id: string): PuzzleEvent => knownEvents.find((e) => e.id === id) ?? EVENTS[0]
 
 // cubing.js puzzle ids for the 3D view; events missing here have no 3D model
 const TWISTY_PUZZLE: Record<string, string> = {
   '222': '2x2x2', '333': '3x3x3', '333oh': '3x3x3', '333bf': '3x3x3', '333fm': '3x3x3', '444': '4x4x4', '555': '5x5x5',
   '666': '6x6x6', '777': '7x7x7', pyram: 'pyraminx', skewb: 'skewb', minx: 'megaminx', sq1: 'square1', clock: 'clock',
   '444bf': '4x4x4', '555bf': '5x5x5',
+  ...Object.fromEntries(PACK_EVENTS.map(e => [e.id, e.id])),
 }
 
 export const twistySupports = (event: string): boolean => event in TWISTY_PUZZLE
