@@ -1,7 +1,8 @@
+import { ClockDials } from './ClockDials'
 import { AnimatePresence, motion } from 'motion/react'
 import { memo, useMemo } from 'react'
 import { useEventSolves } from '../hooks/useSessionData'
-import { eventById, twistySupports } from '../lib/events'
+import { eventById, isBlind, twistySupports } from '../lib/events'
 import { setSettings, useSettings } from '../lib/settings'
 import { useCalculation } from '../hooks/useCalculation'
 import { rollingAverage, type SessionStats } from '../lib/stats'
@@ -44,7 +45,8 @@ export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves
 
   function content(slot: Widget, large: boolean) {
     if (slot === 'extensions') return <TimerTools values={values} event={event} />
-    if (slot === 'preview') return scramble && <Preview event={event} scramble={scramble} large={large} />
+    if (slot === 'preview' && event === 'clock') return scramble && <ClockDials key={scramble} scramble={scramble} />
+    if (slot === 'preview') return !isBlind(event) && scramble && <Preview event={event} scramble={scramble} large={large} />
     if (slot === 'goals') {
       const last = values.at(-1)
       return <div>Goal · under {seconds}s {last != null && <b className={last < seconds * 1000 ? 'good' : 'bad'}>{formatMs(last, decimals)}</b>}</div>

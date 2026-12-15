@@ -25,6 +25,8 @@ In development, the web app talks to the production sync server at timer.serende
 | `npm run dev:worker` | build, then run the Worker locally with sync and a test sign-in |
 | `npm run dist:linux`, `dist:win`, `dist:mac` | desktop packages into `release/` |
 
+After building, run `node scripts/check-timer-space.mjs` to test keyboard focus, inspection and penalty controls in Chromium. Set `CHROMIUM` to the browser executable if it lives outside `/usr/bin/chromium`.
+
 ### Type-checking
 
 Use `npx tsc -b`.

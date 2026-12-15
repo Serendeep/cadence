@@ -1,3 +1,5 @@
+import { Accuracy, MoveSummary } from '../components/PuzzleResults'
+import { blindPhases, moveLabel, moveScore, moveStats } from '../lib/puzzleTiming'
 import { Dialog } from '../components/Dialog'
 import { SolveDrawer } from '../components/SolveDrawer'
 import { AnimatePresence, motion } from 'motion/react'
@@ -7,7 +9,7 @@ import { Menu } from '../components/Menu'
 import { useSessionCounts, useSessionData } from '../hooks/useSessionData'
 import { phaseDurations } from '../lib/cfop'
 import { createSession, deleteSession, mergeSession, updateSession } from '../lib/db'
-import { eventById } from '../lib/events'
+import { eventById, isBlind } from '../lib/events'
 import { setSettings, useSettings } from '../lib/settings'
 import { mean, rollingAverage } from '../lib/stats'
 import { formatMs, formatSolve } from '../lib/time'
@@ -37,6 +39,9 @@ const splitsTitle = (s: Solve) =>
 export function SolvesPage() {
   const { sessions, session, solves, values, stats, loading } = useSessionData()
   const settings = useSettings()
+  const fmc = session?.event === '333fm'
+  const blind = isBlind(session?.event ?? '')
+  const bestMoves = useMemo(() => fmc ? moveStats(solves).best : null, [fmc, solves])
   // how many rows to show, remembered per session so switching sessions starts again at one page
   const [paging, setPaging] = useState({ session: session?.id, shown: PAGE })
   const shown = paging.session === session?.id ? paging.shown : PAGE
@@ -110,7 +115,9 @@ export function SolvesPage() {
           )}
           <p>
             {eventById(session?.event ?? '333').name} · {stats.count.toLocaleString()} {stats.count === 1 ? 'solve' : 'solves'}
-            {stats.count > 0 && <> · mean {formatMs(stats.mean, dec)} · best {formatMs(stats.best, dec)}</>}
+            {fmc && <><br /><MoveSummary solves={solves} /></>}
+            {blind && solves.length > 0 && <> · <Accuracy solves={solves} /></>}
+            {!fmc && stats.count > 0 && <> · mean {formatMs(stats.mean, dec)} · best {formatMs(stats.best, dec)}</>}
           </p>
         </div>
         <div className="actions">
@@ -157,9 +164,9 @@ export function SolvesPage() {
             <thead>
               <tr>
                 <th className="n idx">#</th>
-                <th className="lead">Time</th>
-                <th className="n">ao5</th>
-                <th className="n hide-sm">ao12</th>
+                <th className="lead">{fmc ? 'Moves' : 'Time'}</th>
+                <th className="n">{fmc ? 'Time' : blind ? 'Memo' : 'ao5'}</th>
+                <th className="n hide-sm">{fmc ? 'Solution' : blind ? 'Execution' : 'ao12'}</th>
                 {hasComments && <th className="hide-sm" style={{ paddingLeft: 32 }}>Comment</th>}
                 <th className="n hide-sm">Time of day</th>
               </tr>
@@ -170,7 +177,7 @@ export function SolvesPage() {
                   ...(k === 0 || dayKey(rows[k - 1].s.date) !== dayKey(s.date)
                     ? [
                         <motion.tr key={`day-${dayKey(s.date)}`} className="dayrow" layout="position" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                          <td colSpan={hasComments ? 6 : 5}>{dayHeader(dayLabel(s.date), days.get(dayKey(s.date)), dec)}</td>
+                          <td colSpan={hasComments ? 6 : 5}>{fmc ? dayLabel(s.date) : dayHeader(dayLabel(s.date), days.get(dayKey(s.date)), dec)}</td>
                         </motion.tr>,
                       ]
                     : []),
@@ -183,13 +190,19 @@ export function SolvesPage() {
                     transition={{ duration: 0.14 }}
                     onClick={() => setOpenId(s.id ?? null)}
                     tabIndex={0}
-                    title={splitsTitle(s)}
+                    title={blind ? undefined : splitsTitle(s)}
                     onKeyDown={(e) => e.key === 'Enter' && setOpenId(s.id ?? null)}
                   >
                     <td className="n idx">{i + 1}</td>
-                    <td className={`t lead ${values[i] === stats.best ? 'best' : ''}`}>{formatSolve(s)}</td>
-                    <td className="n">{formatMs(ao5[i - offset], dec)}</td>
-                    <td className="n hide-sm">{formatMs(ao12[i - offset], dec)}</td>
+                    {fmc ? <>
+                      <td className={`t lead ${bestMoves != null && moveScore(s) === bestMoves ? 'best' : ''}`}>{moveLabel(s)}</td>
+                      <td className="n">{s.solution ? formatMs(s.time, dec) : formatSolve(s)}</td>
+                      <td className="comment n hide-sm">{s.solution}</td>
+                    </> : <>
+                      <td className={`t lead ${values[i] === stats.best ? 'best' : ''}`}>{formatSolve(s)}</td>
+                      <td className="n">{formatMs(blind ? blindPhases(s)?.memo : ao5[i - offset], dec)}</td>
+                      <td className="n hide-sm">{formatMs(blind ? blindPhases(s)?.execution : ao12[i - offset], dec)}</td>
+                    </>}
                     {hasComments && <td className="comment hide-sm" style={{ paddingLeft: 32 }}>{s.comment ?? ''}</td>}
                     <td className="n dim hide-sm">{timeOfDay.format(s.date)}</td>
                   </motion.tr>,

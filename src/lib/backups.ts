@@ -1,3 +1,4 @@
+import { snapshot } from './portable'
 import { db } from './db'
 import { makeBackup } from './importExport'
 
@@ -35,7 +36,7 @@ async function backupOncePerDay(desktop: BackupBridge): Promise<void> {
   const [sessions, solves] = await Promise.all([db.sessions.orderBy('order').toArray(), db.solves.orderBy('date').toArray()])
   // an empty database would push real backups out of the seven kept
   if (solves.length === 0) return
-  if (!(await desktop.saveBackup(JSON.stringify(makeBackup(sessions, solves))))) return
+  if (!(await desktop.saveBackup(JSON.stringify(makeBackup(sessions, solves, snapshot(solves)))))) return
   try {
     localStorage.setItem(DAY_KEY, today)
   } catch {
