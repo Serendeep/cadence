@@ -1,3 +1,4 @@
+import { publicPages } from './scripts/site.ts'
 import { readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
@@ -9,6 +10,7 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version) },
   plugins: [
     react(),
+    publicPages(),
     VitePWA({
       // registered only in the browser since Electron serves app:// where service workers do not apply
       injectRegister: false,
@@ -32,7 +34,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,mp3,wasm}'],
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackAllowlist: [/^\/(?:\?.*)?$/],
       },
     }),
   ],
