@@ -74,8 +74,15 @@ export function clearWorkshop() {
   localStorage.removeItem(key)
   for (const event of EVENTS) localStorage.removeItem('cadence:reviews:' + event.id)
 }
-export const useWorkshop = () => useSyncExternalStore(subscribe, () =>
-  preferences ??= read<Preferences>(key, defaults))
+export const getWorkshop = () => preferences ??= read<Preferences>(key, defaults)
+export const useWorkshop = () => useSyncExternalStore(subscribe, getWorkshop)
+
+// Restores must surface storage errors before publishing the new preferences.
+export function replaceWorkshop(next: Preferences) {
+  localStorage.setItem(key, JSON.stringify(next))
+  preferences = next
+  listeners.forEach(fn => fn())
+}
 export function configure(change: Partial<Preferences>) {
   preferences = { ...preferences, ...change }
   write(key, preferences)
