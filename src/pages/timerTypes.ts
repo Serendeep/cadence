@@ -13,6 +13,7 @@ export interface TimerSaveInput {
 }
 
 export interface TimerViewProps {
+  onFocusChange: (focused: boolean) => void
   personalBest: boolean
   data: SessionData
   settings: Settings

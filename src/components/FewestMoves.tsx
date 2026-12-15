@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { moveLabel, parseSolution, solutionLimit, solvesScramble } from '../lib/puzzleTiming'
 import { formatMs } from '../lib/time'
 import type { TimerViewProps } from '../pages/timerTypes'
@@ -9,13 +9,18 @@ import { TimerDigits } from './TimerDigits'
 import '../styles/puzzleTiming.css'
 
 export function FewestMoves(props: TimerViewProps) {
-  const { scramble, data, settings, save } = props
+  const { scramble, data, settings, save, onFocusChange } = props
   const [start, setStart] = useState<number>()
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const parsed = parseSolution(text)
   const last = data.latest
+  useEffect(() => {
+    if (start == null) return
+    onFocusChange(true)
+    return () => onFocusChange(false)
+  }, [start, onFocusChange])
 
   async function submit() {
     if (!scramble || !parsed || start == null || busy) return
@@ -37,7 +42,7 @@ export function FewestMoves(props: TimerViewProps) {
   return <div className="page fewest">
     <fieldset disabled={start != null}>
       <TimerConfigBar data={data} settings={settings} />
-      <ScrambleLine {...props} />
+      <ScrambleLine {...props} keepVisible />
     </fieldset>
     {start == null ? <>
       <button className="btn primary" disabled={!scramble} onClick={() => setStart(performance.now())}>Start attempt</button>
@@ -60,6 +65,6 @@ export function FewestMoves(props: TimerViewProps) {
         <button className="btn primary" disabled={busy || !parsed} onClick={submit}>{busy ? 'Checking…' : 'Check and save'}</button>
       </div>
     </>}
-    {data.solves.length > 0 && <footer><MoveSummary solves={data.solves} /> <a href="#/solves">View attempts</a></footer>}
+    {start == null && data.solves.length > 0 && <footer><MoveSummary solves={data.solves} /> <a href="#/solves">View attempts</a></footer>}
   </div>
 }

@@ -2,7 +2,7 @@
 
 ## Fewest moves
 
-Choose FMC in Timer. Select Start attempt, then type a solution. Separate turns with spaces or line breaks. Each face or wide turn counts once, including half turns. For example, `R U2 Fw' x` costs three moves. Rotations use `x`, `y` or `z` and cost zero moves. Expand repeats and commutators before you paste them.
+Choose FMC in Timer. Select Start attempt, then type a solution. Cadence keeps the scramble in view and pauses background work until you save or cancel. Separate turns with spaces or line breaks. Each face or wide turn counts once, including half turns. For example, `R U2 Fw' x` costs three moves. Rotations use `x`, `y` or `z` and cost zero moves. Expand repeats and commutators before you paste them.
 
 Check and save applies the solution to the scramble. If the cube stays scrambled, the editor keeps your text and the timer continues. A successful check saves the move count through the solution text. The duration ends when you press the button. This is practice scoring. Cadence does not enforce a competition time limit or judge whether a solution derives from the inverse scramble.
 

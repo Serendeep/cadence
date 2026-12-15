@@ -37,6 +37,8 @@ export const knownEvents = [...EVENTS, ...PACK_EVENTS]
 /** WCA blindfolded events have no inspection. */
 export const isBlind = (id: string): boolean => id.endsWith('bf')
 
+export const supportsSmartTimer = (id: string) => id === '333' || id === '333oh'
+
 export const eventById = (id: string): PuzzleEvent => knownEvents.find((e) => e.id === id) ?? EVENTS[0]
 
 // cubing.js puzzle ids for the 3D view; events missing here have no 3D model

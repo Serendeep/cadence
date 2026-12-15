@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { useDevices } from '../lib/deviceStore'
-import { eventById } from '../lib/events'
+import { supportsSmartTimer } from '../lib/events'
 import { arrange, defaultLayout, layoutKey, moveSlot, presets, slotOrder, validateLayout, widgets, type Layout, type Screen, type Slot, type Widget } from '../lib/layouts'
 import { useSettings } from '../lib/settings'
 import { toast } from '../lib/toast'
@@ -12,22 +12,23 @@ export function LayoutEditor({ event }: { event: string }) {
   const [size, setSize] = useState<Screen>(screen)
   const { cube } = useDevices()
   const [lab, setLab] = useState(!!cube)
-  const smart = lab && eventById(event).is3x3
+  const smart = lab && supportsSmartTimer(event)
   const id = layoutKey(event, size, smart)
   const { layouts } = useWorkshop()
-  const layout = layouts[id] ?? defaultLayout(size, smart)
+  const layout = layouts[id] ?? defaultLayout(size, smart, event)
   const save = (next: Layout) => configure({ layouts: { ...layouts, [id]: next } })
+  if (event === '333fm') return <p className="dim">Fewest Moves uses a dedicated solution editor with a move counter and attempt history.</p>
   return <>
     <div className="study-actions">
       <select aria-label="Screen size" value={size} onChange={e => setSize(e.target.value as Screen)}>
         <option value="wide">Desktop</option><option value="compact">Compact</option>
       </select>
-      {eventById(event).is3x3 && <select aria-label="Timer view" value={smart ? 'lab' : 'timer'} onChange={e => setLab(e.target.value === 'lab')}>
+      {supportsSmartTimer(event) && <select aria-label="Timer view" value={smart ? 'lab' : 'timer'} onChange={e => setLab(e.target.value === 'lab')}>
         <option value="timer">Timer</option><option value="lab">Smart cube</option>
       </select>}
     </div>
     <div className="study-actions">{Object.entries(presets).map(([name, value]) => {
-      const preset = name === 'Balanced' ? defaultLayout(size, smart) : value
+      const preset = name === 'Balanced' ? defaultLayout(size, smart, event) : value
       return <button key={name} className="btn" aria-pressed={JSON.stringify(preset) === JSON.stringify(layout)} onClick={() => save(preset)}>{name}</button>
     })}</div>
     <Board key={id} layout={layout} sides={size === 'wide' && !smart} smart={smart} save={save} />

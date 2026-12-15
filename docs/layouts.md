@@ -1,6 +1,6 @@
 # Timer layouts
 
-Open Settings and choose Layout. Pick a puzzle and a screen size. Desktop applies when the window is at least 1200 pixels wide and 700 pixels tall. Smaller windows use Compact. For 3x3 events, choose Timer or Smart cube. Cadence saves each combination on this device.
+Open Settings and choose Layout. Pick a puzzle and a screen size. Desktop applies when the window is at least 1200 pixels wide and 700 pixels tall. Smaller windows use Compact. For 3x3 and one-handed, choose Timer or Smart cube. Fewest Moves uses its own solution editor. The compact Clock preset follows your scramble preview setting. Cadence saves each combination on this device.
 
 ## Arrange widgets
 

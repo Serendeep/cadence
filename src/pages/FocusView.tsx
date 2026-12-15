@@ -16,7 +16,7 @@ import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
 import type { TimerViewProps } from './timerTypes'
 
-export function FocusView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save, onFocusChange }: TimerViewProps & { onFocusChange: (f: boolean) => void }) {
+export function FocusView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save, onFocusChange }: TimerViewProps) {
   const blind = isBlind(data.session?.event ?? '333')
   const devices = useDevices()
   const external = devices.external != null && (settings.input === 'stackmat' || settings.input === 'gantimer')
@@ -43,7 +43,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
       holdMs: settings.holdMs,
       voice: settings.inspectionVoice,
       source: external ? 'external' : 'manual',
-      enabled: !typing,
+      enabled: !typing && sessionId != null && !!scramble,
     },
     onFinish,
   )
@@ -86,7 +86,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
 
   const ev = eventById(data.session?.event ?? '333')
   const saved = prefs.layouts[layoutKey(ev.id, screen)]
-  const layout = saved ?? (ev.id === 'clock' ? { ...defaultLayout(screen), preview: settings.scramblePreview } : defaultLayout(screen))
+  const layout = saved ?? defaultLayout(screen, false, ev.id)
   const widgets = <TimerWidgets layout={layout} sides={screen === 'wide'} busy={focused} scramble={scramble}
     round={round} scores={scores} begin={count => startRound(count && sessionId != null ? { count, session: sessionId, started: Date.now() } : undefined)}
     session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
@@ -100,7 +100,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
       </div>
 
       <div ref={stage} className="stage">
-        {typing ? (
+        {typing && sessionId != null && scramble ? (
           <TypedEntry onSave={(r) => save({ ...r, source: 'typing' })} />
         ) : (
           <TimerDigits

@@ -4,7 +4,7 @@ import { useSessionCounts, type SessionData } from '../hooks/useSessionData'
 import { createSession, updateSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
-import { eventById, isBlind } from '../lib/events'
+import { eventById, isBlind, supportsSmartTimer } from '../lib/events'
 import { setSettings, type InputMethod, type Settings } from '../lib/settings'
 import type { Session } from '../lib/types'
 import { Menu } from './Menu'
@@ -56,7 +56,7 @@ export function TimerConfigBar({ data, settings, competing }: { data: SessionDat
   }
 
   const bt = bluetoothAvailable()
-  const cubeInput = ev.is3x3 && !isBlind(ev.id)
+  const cubeInput = supportsSmartTimer(ev.id)
   const input = !cubeInput && settings.input === 'smartcube' ? 'keyboard' : settings.input
   const inputLabel = devices.connecting ? `connecting ${devices.connecting}…` : INPUT_LABEL[input]
 
