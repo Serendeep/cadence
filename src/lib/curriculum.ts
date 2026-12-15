@@ -1,3 +1,4 @@
+import { PACK_EVENTS } from './events'
 import { PLL_CASES, OLL_CASES } from './drills'
 import { lessons, type Lesson } from './lessons'
 
@@ -33,6 +34,7 @@ export function curriculum(event: string): Path[] {
   const base = lessons(event)
   const path = (name: string, ...items: Lesson[]): Path => ({ name, items })
   const basics = path('Learn the basics', ...base)
+  if (PACK_EVENTS.some(e => e.id === event)) return [basics]
   if (event === '222') return [basics,
     path('Solve both faces with Ortega',
       chapter('ortega', 'Orient the opposite face', OLL_CASES['OLL 26'],

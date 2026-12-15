@@ -1,12 +1,11 @@
 import { lazy, Suspense, useState } from 'react'
 import { useSessionData } from '../hooks/useSessionData'
-import { EVENTS } from '../lib/events'
 import { interactiveExample, resolveLesson, type Pack } from '../lib/lessons'
 import { ExtensionLibrary } from './ExtensionLibrary'
 import { download, install } from '../lib/installation'
 import { permission, validateExtension, type Extra } from '../lib/extensions'
 import { LayoutEditor } from './LayoutEditor'
-import { configure, enabled, tools, useWorkshop, type Tool } from '../lib/workshop'
+import { configure, enabled, tools, usePuzzleChoices, useWorkshop, type Tool } from '../lib/workshop'
 import { Switch } from './Bits'
 import { Dialog } from './Dialog'
 
@@ -25,6 +24,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
   const { session, latest } = useSessionData()
   const [choice, choose] = useState('')
   const event = choice || session?.event || '333'
+  const choices = usePuzzleChoices(event)
   const p = useWorkshop()
   const [extra, setExtra] = useState<Extra>()
   const [preview, show] = useState<Pack>()
@@ -53,7 +53,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
     <div className="study-actions">
       <select aria-label="Puzzle" value={event} onChange={e => choose(e.target.value)}>
         {section === 'extensions' && <option value="all">All puzzles</option>}
-        {EVENTS.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+        {choices.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
     </div>
     {section === 'layout' ? <LayoutEditor event={event} /> : <>
@@ -99,7 +99,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
           void inspect(new Blob([JSON.stringify(draft)]))
         }}>
           <label>Puzzle<select name="puzzle" defaultValue={event === 'all' ? session?.event : event}>
-            {EVENTS.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+            {choices.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
           </select></label>
           <label>Lesson title<input name="title" type="text" maxLength={60} required /></label>
           <label>Setup moves<input name="setup" type="text" className="mono" maxLength={1024} placeholder="R U' R'" /></label>
@@ -121,7 +121,7 @@ export function Workshop({ section }: { section: 'layout' | 'extensions' }) {
       {error && <p role="alert" className="bad">{error}</p>}
       {extra && <Dialog title={extra.title} onClose={() => setExtra(undefined)}>
         <p>{permission(extra)}</p>
-        <p>{extra.kind === 'theme' ? extra.base + ' · ' + extra.accent : extra.scrambles.length + ' scrambles'}</p>
+        <p>{extra.kind === 'theme' ? extra.base + ' · ' + extra.accent : extra.generator ? 'Local scramble generator' : extra.scrambles?.length + ' scrambles'}</p>
         <button className="btn primary" onClick={() => add(extra)}>Install pack</button>
       </Dialog>}
       {preview && <Dialog title={preview.title} onClose={() => show(undefined)}>

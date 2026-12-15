@@ -1,6 +1,6 @@
 import { validateExtension } from './extensions'
 import { validateLayout } from './layouts'
-import { EVENTS } from './events'
+import { knownEvents } from './events'
 import { isObj, solveKey } from './importExport'
 import type { Solve } from './types'
 import { getWorkshop, replaceWorkshop, tools, type Preferences, type Review } from './workshop'
@@ -13,7 +13,7 @@ export interface Portable {
   scrambles: Record<string, string>
 }
 
-const events = new Set(EVENTS.map(e => e.id))
+const events = new Set(knownEvents.map(e => e.id))
 const reviewKey = (event: string) => 'cadence:reviews:' + event
 
 export function snapshot(solves: Solve[]): Portable {
@@ -101,6 +101,10 @@ export async function validatePortable(value: unknown): Promise<Portable> {
     }
   }
   check(community.length <= 32 && community.every(id => lessonIds.has(id)))
+  if (community.length) {
+    const { catalogue } = await import('./catalogue')
+    check(community.every(id => catalogue.some(entry => entry.pack.id === id)))
+  }
   check(p.themePack === undefined || extras.some(item => item.id === p.themePack && item.kind === 'theme'))
   check(p.autoUpdate === undefined || typeof p.autoUpdate === 'boolean')
   return value as unknown as Portable
