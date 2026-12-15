@@ -54,7 +54,9 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
   }
 
   const bt = bluetoothAvailable()
-  const inputLabel = devices.connecting ? `connecting ${devices.connecting}…` : INPUT_LABEL[settings.input]
+  const cubeInput = ev.is3x3 && !isBlind(ev.id)
+  const input = !cubeInput && settings.input === 'smartcube' ? 'keyboard' : settings.input
+  const inputLabel = devices.connecting ? `connecting ${devices.connecting}…` : INPUT_LABEL[input]
 
   return (
     <div className="cfg chrome">
@@ -82,32 +84,38 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
             : []),
         ]}
       />
-      {isBlind(ev.id) ? (
-        <span className="textbtn" title="WCA blindfolded events have no inspection">inspection <b>none</b></span>
-      ) : (
-        <button type="button" className="textbtn" onClick={() => setSettings({ inspection: !settings.inspection })} aria-pressed={settings.inspection}>
-          inspection <b>{settings.inspection ? '15s' : 'off'}</b>
-        </button>
-      )}
-      <Menu
-        label="Input"
-        trigger={<>input <b>{inputLabel}</b></>}
-        items={[
-          { key: 'kb', label: 'Keyboard and touch', checked: settings.input === 'keyboard', onSelect: () => chooseInput('keyboard') },
-          { key: 'ty', label: 'Type times in', checked: settings.input === 'typing', onSelect: () => chooseInput('typing') },
-          { key: 'sm', label: 'Stackmat (audio jack)', checked: settings.input === 'stackmat', onSelect: () => chooseInput('stackmat') },
-          ...(bt
-            ? [
-                { key: 'gt', label: 'GAN Smart Timer', checked: settings.input === 'gantimer', onSelect: () => chooseInput('gantimer') },
-                'sep' as const,
-                { key: 'gan', label: 'GAN smart cube', onSelect: () => chooseInput('smartcube', 'gan') },
-                { key: 'my32', label: 'MoYu V10 AI / MoYu32', onSelect: () => chooseInput('smartcube', 'moyu32') },
-                { key: 'my', label: 'MoYu WeiLong AI', onSelect: () => chooseInput('smartcube', 'moyu') },
-                { key: 'other', label: 'GiiKER, GoCube, QiYi, HeyKube', onSelect: () => chooseInput('smartcube', 'other') },
-              ]
-            : []),
-        ]}
-      />
+      {ev.id !== '333fm' && <>
+        {isBlind(ev.id) ? (
+          <span className="textbtn" title="WCA blindfolded events have no inspection">inspection <b>none</b></span>
+        ) : (
+          <button type="button" className="textbtn" onClick={() => setSettings({ inspection: !settings.inspection })} aria-pressed={settings.inspection}>
+            inspection <b>{settings.inspection ? '15s' : 'off'}</b>
+          </button>
+        )}
+        <Menu
+          label="Input"
+          trigger={<>input <b>{inputLabel}</b></>}
+          items={[
+            { key: 'kb', label: 'Keyboard and touch', checked: input === 'keyboard', onSelect: () => chooseInput('keyboard') },
+            { key: 'ty', label: 'Type times in', checked: settings.input === 'typing', onSelect: () => chooseInput('typing') },
+            { key: 'sm', label: 'Stackmat (audio jack)', checked: settings.input === 'stackmat', onSelect: () => chooseInput('stackmat') },
+            ...(bt
+              ? [
+                  { key: 'gt', label: 'GAN Smart Timer', checked: settings.input === 'gantimer', onSelect: () => chooseInput('gantimer') },
+                ]
+              : []),
+            ...(bt && cubeInput
+              ? [
+                  'sep' as const,
+                  { key: 'gan', label: 'GAN smart cube', onSelect: () => chooseInput('smartcube', 'gan') },
+                  { key: 'my32', label: 'MoYu V10 AI / MoYu32', onSelect: () => chooseInput('smartcube', 'moyu32') },
+                  { key: 'my', label: 'MoYu WeiLong AI', onSelect: () => chooseInput('smartcube', 'moyu') },
+                  { key: 'other', label: 'GiiKER, GoCube, QiYi, HeyKube', onSelect: () => chooseInput('smartcube', 'other') },
+                ]
+              : []),
+          ]}
+        />
+      </>}
     </div>
   )
 }

@@ -1,3 +1,5 @@
+import { Accuracy, BlindTimes } from './PuzzleResults'
+import { isBlind } from '../lib/events'
 import { memo } from 'react'
 import { AnimatePresence, motion } from 'motion/react'
 import { updateSolve } from '../lib/db'
@@ -43,10 +45,11 @@ export const Results = memo(function Results({ solves, stats, decimals, compact,
   const last = solves[solves.length - 1]
   return (
     <div className="results">
+      {last && isBlind(last.event) && <Accuracy solves={solves} />}
       <AnimatePresence mode="wait">
         {last?.splits && last.splits.length > 1 && (
           <motion.div key={`ph${last.id}`} className="phasewrap" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
-            <PhaseBar splits={last.splits} method={last.method} />
+            {isBlind(last.event) && last.splits.length === 2 ? <BlindTimes solve={last} decimals={decimals} /> : <PhaseBar splits={last.splits} method={last.method} />}
           </motion.div>
         )}
       </AnimatePresence>

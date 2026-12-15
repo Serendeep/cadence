@@ -33,6 +33,7 @@ export interface Solve extends Synced {
   /** Epoch milliseconds when the solve finished */
   date: number
   comment?: string
+  solution?: string
   /** Cumulative phase end times in ms; the last entry equals `time` */
   splits?: number[]
   /** Method the four splits belong to; missing means CFOP */

@@ -1,10 +1,13 @@
+import { moveLabel } from '../lib/puzzleTiming'
+import { ClockDials } from './ClockDials'
+import { BlindTimes } from './PuzzleResults'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useModalFocus } from '../hooks/useModalFocus'
 import { PhaseBar } from './Bits'
 import { CubeNet, Twisty } from './Cube'
 import { BackIcon, CloseIcon } from './icons'
-import { eventById } from '../lib/events'
+import { eventById, isBlind } from '../lib/events'
 import { updateSolve } from '../lib/db'
 import { removeSolveWithUndo } from '../lib/solveActions'
 import { scrambledState } from '../lib/smartSolve'
@@ -27,7 +30,7 @@ export function SolveDrawer({ solve, index, onClose, decimals, onNewer, onOlder 
   const [replayFor, setReplayFor] = useState<number | null>(null)
   const replay = replayFor != null && replayFor === solve.id
   const ev = eventById(solve.event)
-  const preview = useMemo(() => (ev.is3x3 ? scrambledState(solve.scramble) : null), [ev.is3x3, solve.scramble])
+  const preview = useMemo(() => (ev.is3x3 && !isBlind(ev.id) ? scrambledState(solve.scramble) : null), [ev.id, ev.is3x3, solve.scramble])
   const recon = useMemo(() => solverFrame(timeline(solve.moves, solve.rotations)), [solve.moves, solve.rotations])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -69,10 +72,10 @@ export function SolveDrawer({ solve, index, onClose, decimals, onNewer, onOlder 
           </div>
         </div>
         <div style={{ fontSize: 64, fontWeight: 500, letterSpacing: '-0.04em', margin: '18px 0 10px' }} className="num">
-          {formatSolve(solve)}
+          {solve.solution ? moveLabel(solve) + (solve.penalty === 'dnf' ? '' : ' moves') : formatSolve(solve)}
         </div>
         <div style={{ display: 'flex', gap: 6 }}>
-          {(['ok', '+2', 'dnf'] as const).map((p) => (
+          {(solve.solution ? ['ok', 'dnf'] as const : ['ok', '+2', 'dnf'] as const).map((p) => (
             <button key={p} type="button" className="btn" aria-pressed={solve.penalty === p} onClick={() => setPenalty(p)}>
               {p === 'ok' ? 'OK' : p.toUpperCase()}
             </button>
@@ -90,15 +93,21 @@ export function SolveDrawer({ solve, index, onClose, decimals, onNewer, onOlder 
           </button>
         </div>
 
+        {solve.solution && <>
+          <h3>Solution · {formatMs(solve.time, decimals)}</h3>
+          <p className="mono">{solve.solution}</p>
+        </>}
         {solve.splits && solve.splits.length > 1 && (
           <div style={{ marginTop: 26 }}>
-            <PhaseBar splits={solve.splits} method={solve.method} />
+            {isBlind(ev.id) && solve.splits.length === 2 ? <BlindTimes solve={solve} decimals={decimals} /> : <PhaseBar splits={solve.splits} method={solve.method} />}
           </div>
         )}
 
         <h3 style={{ fontSize: 14, margin: '28px 0 6px' }}>Scramble</h3>
         <p className="mono" style={{ margin: 0, fontSize: 14, lineHeight: 1.6 }}>{solve.scramble || '—'}</p>
         {solve.scramble && <a className="btn" style={{ marginTop: 12 }} href={'#/learn?event=' + ev.id + '&solve=' + solve.id}>Practise this scramble</a>}
+        {ev.id === 'clock' && solve.scramble && <ClockDials key={solve.scramble} scramble={solve.scramble} />}
+        {isBlind(ev.id) && solve.scramble && <Twisty event={ev.id} setup={solve.scramble} label="Blind scramble" />}
         {preview && <div style={{ marginTop: 12 }}><CubeNet state={preview} size={12} /></div>}
 
         {solve.moves && solve.moves.length > 0 && (

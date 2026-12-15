@@ -1,3 +1,4 @@
+import { parseSolution } from './puzzleTiming'
 import type { Portable } from './portable'
 import { METHODS, type Method } from './cfop'
 import { DRILL_KINDS, type DrillKind, type InputSource, type Penalty, type Session, type Solve, type TimedMove } from './types'
@@ -115,6 +116,7 @@ export function solveFields(v: Record<string, unknown>): Omit<Solve, 'id' | 'ses
     scramble: typeof v.scramble === 'string' ? v.scramble : '',
     event: typeof v.event === 'string' ? v.event : '333',
     date: finite(v.date) ? v.date : Date.now(),
+    solution: v.event === '333fm' && typeof v.solution === 'string' ? parseSolution(v.solution)?.solution : undefined,
     comment: typeof v.comment === 'string' ? v.comment : undefined,
     splits: Array.isArray(v.splits) && v.splits.every(finite) ? (v.splits as number[]) : undefined,
     method: METHODS.includes(v.method as Method) ? (v.method as Method) : undefined,
@@ -168,9 +170,9 @@ export function toCstimer(sessions: Session[], solves: Solve[]): Record<string, 
     const rows = solves
       .filter((v) => v.sessionId === s.id)
       .map((v) => [
-        [v.penalty === 'dnf' ? -1 : v.penalty === '+2' ? 2000 : 0, v.time],
+        [v.penalty === 'dnf' ? -1 : v.penalty === '+2' ? 2000 : 0, v.time, ...(v.splits?.slice(0, -1).reverse() ?? [])],
         v.scramble,
-        v.comment ?? '',
+        [v.comment, v.solution && 'Solution: ' + v.solution].filter(Boolean).join('\n'),
         Math.floor(v.date / 1000),
       ])
     out[`session${i + 1}`] = rows
