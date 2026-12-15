@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { EVENTS } from './events'
-import { practice } from './practice'
+import { drillProgress, practice } from './practice'
 import type { Solve } from './types'
 
 function attempt(event: string, day = 0): Solve {
@@ -52,4 +52,14 @@ test('FMC compares only explicit completed scores', () => {
   const report = practice('333fm', [...rows, scored(35), row, { ...scored(5), penalty: 'dnf' }])
   expect(report?.all).toMatchObject({ best: 28, scored: 5, meanMoves: 31 })
   expect(report?.suggestion?.href).toBe('#/learn?event=333fm&lesson=cancel')
+})
+
+test('drill progress compares complete blocks of the same kind only', () => {
+  const rows = Array.from({ length: 10 }, (_, i) => ({ ...attempt('333'), drill: 'pll' as const, time: i < 5 ? 5000 : 4000 }))
+  rows[8].penalty = 'dnf'
+  expect(drillProgress('333', [...rows, attempt('333'), { ...rows[0], drill: 'oll' }])).toMatchObject([
+    { kind: 'pll', latest: { finished: 4, mean: 4000 }, previous: { finished: 5, mean: 5000 } },
+    { kind: 'oll', latest: { attempts: 1 }, previous: null },
+  ])
+  expect(practice('333', rows)).toBeNull()
 })

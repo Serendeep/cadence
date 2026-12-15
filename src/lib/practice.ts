@@ -96,3 +96,17 @@ export function practice(event: string, solves: readonly Attempt[]) {
     suggestion: suggestion(event, rows),
   }
 }
+
+/** Keep the drill session's different scramble types separate. */
+export function drillProgress(event: string, solves: readonly Solve[]) {
+  const groups = new Map<NonNullable<Solve['drill']>, Solve[]>()
+  for (const s of solves) {
+    if (!s.drill || s.event !== event) continue
+    const group = groups.get(s.drill) ?? []
+    group.push(s)
+    groups.set(s.drill, group)
+  }
+  return [...groups].map(([kind, rows]) => ({
+    kind, latest: summary(rows.slice(-5)), previous: rows.length >= 10 ? summary(rows.slice(-10, -5)) : null,
+  }))
+}

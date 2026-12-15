@@ -1,5 +1,6 @@
 import '../styles/practice.css'
-import { practice } from '../lib/practice'
+import { DRILL_NAMES } from '../lib/drills'
+import { drillProgress, practice } from '../lib/practice'
 import { useMemo, useState } from 'react'
 import { PhaseBar, Segmented } from '../components/Bits'
 import { CoachSection } from '../components/Coach'
@@ -73,6 +74,7 @@ export function InsightsPage() {
         </div>
       </div>
 
+      {scope === 'session' && <DrillSummary event={event} solves={solves} decimals={dec} />}
       <Practice event={event} solves={solves} decimals={dec} />
       {data.loading || !stats || (scope === 'event' && !eventSolves) ? (
         <p className="dim" role="status">Calculating statistics…</p>
@@ -314,5 +316,17 @@ function Practice({ event, solves, decimals }: { event: string; solves: Solve[];
       </tr>)}</tbody>
     </table>}
     {suggestion && <p>{suggestion.evidence} {suggestion.goal} <a href={suggestion.href}>{suggestion.title}</a></p>}
+  </section>
+}
+
+function DrillSummary({ event, solves, decimals }: { event: string; solves: Solve[]; decimals: 2 | 3 }) {
+  const drills = useMemo(() => drillProgress(event, solves), [event, solves])
+  if (!drills.length) return null
+  return <section className="practice">
+    <h2>Drill results</h2>
+    {drills.map(({ kind, latest, previous }) => <p key={kind}>
+      {DRILL_NAMES[kind]} · {latest.finished} finishes in the last {latest.attempts} attempts · Mean {formatMs(latest.mean, decimals)}
+      {previous && <> · Previous 5 attempts · {previous.finished} finishes · Mean {formatMs(previous.mean, decimals)}</>}
+    </p>)}
   </section>
 }
