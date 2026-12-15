@@ -32,6 +32,7 @@ async function compactTimer() {
     const tx = db.transaction('solves', 'readwrite')
     for (let i = 0; i < 12; i++) {
       tx.objectStore('solves').add({ sessionId, event: '333', date: Date.now() - i * 60000,
+        moves: i === 0 ? [{ m: "R'", t: 0 }, { m: "U'", t: 800 }, { m: "F'", t: 900 }] : undefined,
         time: 16000 + i * 100, penalty: 'ok', scramble: 'F U R', uid: 'layout-' + i, updated: 1 })
     }
     await new Promise((resolve, reject) => {
@@ -44,6 +45,27 @@ async function compactTimer() {
   await page.waitForSelector(ready)
   await page.waitForSelector('.lastsolve .delta')
   await page.waitForSelector('.timer-tools')
+  await page.getByLabel('Race a previous solve').selectOption('median')
+  await page.getByText(/Beat 16.55.*0\/5/).waitFor()
+  await button(page, 'End race').click()
+  await button(page, 'Move studio').click()
+  await button(page, 'Next pause').click()
+  await page.getByText(/800 ms since previous turn/).waitFor()
+  await button(page, 'Next').click()
+  await page.getByText(/100 ms since previous turn/).waitFor()
+  await page.locator('.move-studio textarea').last().fill("R' U'")
+  await button(page, 'Next pause').waitFor({ state: 'detached' })
+  await button(page, 'Close').click()
+  await button(page, 'Plan cross').click()
+  await button(page, 'Inspect for 15 seconds').click()
+  await button(page, 'Hide cube').click()
+  const solution = new Alg(await page.locator(ready).innerText()).invert().toString()
+  await page.getByLabel('Your cross').fill(solution)
+  await button(page, 'Check cross').click()
+  await page.getByText(/over shortest|Shortest cross/).waitFor()
+  await button(page, 'Try again').click()
+  await button(page, 'Show solutions').click()
+  await button(page, 'Close').click()
   for (const [width, height] of [[390, 844], [667, 375], [568, 320], [1024, 768], [320, 568]]) {
     await page.setViewportSize({ width, height })
     const main = await page.locator('main').boundingBox()
@@ -190,12 +212,87 @@ async function restore() {
   assert.equal(await other.evaluate(() => document.documentElement.style.getPropertyValue('--acc')), '#55d9ca')
 }
 
+async function savedLibrary() {
+  const page = await profile(390)
+  const source = 'https://github.com/me/my-library'
+  let requests = 0
+  let release = '1.0.0'
+  await page.route('https://raw.githubusercontent.com/me/my-library/main/library.json', route => {
+    requests++
+    return route.fulfill({ json: {
+      version: 1, name: 'Team practice', author: 'My club',
+      entries: [{ release, description: 'Our club colours', pack: { kind: 'theme', version: 1, id: 'club', title: 'Club ' + release, base: 'paper', accent: '#006655' } }],
+    } })
+  })
+  await page.goto(url + 'extensions/library?library=' + encodeURIComponent(source))
+  await page.getByLabel('Library URL').waitFor()
+  assert.equal(requests, 0)
+  await button(page, 'Preview library').click()
+  await button(page, 'Save library').click()
+  await page.getByLabel('Search extensions').fill('my club')
+  await button(page, 'Review').click()
+  await button(page, 'Install extension').click()
+  await page.getByText('Create a library', { exact: true }).click()
+  await page.getByLabel('Library name').fill('Our library')
+  await page.getByLabel('Author', { exact: true }).fill('Team')
+  await page.getByRole('checkbox', { name: 'Club 1.0.0' }).check()
+  const file = page.waitForEvent('download')
+  await button(page, 'Download library').click()
+  const { readFile } = await import('node:fs/promises')
+  const exported = JSON.parse(await readFile(await (await file).path(), 'utf8'))
+  assert.equal(exported.entries.length, 1)
+  assert.equal(exported.entries[0].pack.id, 'club')
+  await page.reload()
+  await page.getByText('Team practice', { exact: true }).waitFor()
+  assert.equal(requests, 1)
+  release = '2.0.0'
+  await button(page, 'Refresh').click()
+  await button(page, 'Refresh library').click()
+  await button(page, 'Compare').click()
+  await page.getByText(/Replace Club 1.0.0/).waitFor()
+  await button(page, 'Replace installed copy').click()
+  await button(page, 'Remove library').click()
+  await page.reload()
+  await page.locator('.extension-row').filter({ hasText: 'Club 2.0.0' }).waitFor()
+  assert.equal(requests, 2)
+  await page.close()
+}
+
+async function linkedExtension() {
+  const page = await profile(320)
+  let downloads = 0
+  await page.route('https://raw.githubusercontent.com/me/packs/main/theme.json', route => {
+    downloads++
+    return route.fulfill({ json: { version: 1, kind: 'theme', id: 'my-theme', title: 'My theme', base: 'paper', accent: '#006655' } })
+  })
+  await page.goto(url + 'timer')
+  await button(page, 'Extensions').click()
+  await page.getByText('Timer tools', { exact: true }).waitFor()
+  assert.ok(await page.locator('.rail').evaluate(el => el.scrollWidth <= innerWidth))
+  const source = 'https://github.com/me/packs/blob/main/theme.json'
+  await page.goto(url + 'extensions/import?url=' + encodeURIComponent(source))
+  await page.getByLabel('Extension URL').waitFor()
+  assert.equal(await page.getByLabel('Extension URL').inputValue(), source)
+  assert.equal(downloads, 0)
+  await button(page, 'Preview extension').click()
+  await button(page, 'Install pack').click()
+  assert.equal(downloads, 1)
+  await page.getByRole('link', { name: 'Library', exact: true }).click()
+  await page.reload()
+  await page.locator('.extension-row').filter({ hasText: 'My theme' }).waitFor()
+  assert.equal(downloads, 1)
+  assert.ok(await page.locator('main').evaluate(el => el.scrollWidth <= innerWidth))
+  await page.close()
+}
+
 try {
+  await savedLibrary()
+  await linkedExtension()
   await compactTimer()
   await puzzles()
   await lessonPack()
   await restore()
-  console.log('Compact layout, puzzle timing, lessons and cross-device restore passed')
+  console.log('Linked extensions, compact layout, puzzle timing, lessons and cross-device restore passed')
 } finally {
   await browser.close()
   await server.close()

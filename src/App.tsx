@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, MotionConfig } from 'motion/react'
 import { lazy, Suspense, useCallback, useEffect, useState, type MouseEvent, type ReactNode } from 'react'
-import { BookIcon, ChartIcon, CloseIcon, ListIcon, Mark, SettingsIcon, TimerIcon } from './components/icons'
+import { BookIcon, ExtensionsIcon, ChartIcon, CloseIcon, ListIcon, Mark, SettingsIcon, TimerIcon } from './components/icons'
 import { answerMac, autoConnectCube, clearDeviceError, useDevices } from './lib/deviceStore'
 import type { MacRequest } from './lib/moyu'
 import { getSettings, useSettings, type ThemeName } from './lib/settings'
@@ -17,14 +17,16 @@ import { SessionContext, useActiveSession } from './hooks/useSessionData'
 import { useExtensions } from './hooks/useExtensions'
 import { checkNotices } from './lib/notices'
 
+const Extensions = lazy(() => import('./components/Workshop').then(m => ({ default: m.ExtensionsPage })))
 const Learn = lazy(() => import('./pages/LearnPage'))
 
-type Route = 'learn' | 'timer' | 'solves' | 'insights' | 'settings'
+type Route = 'extensions' | 'learn' | 'timer' | 'solves' | 'insights' | 'settings'
 const ROUTES: { id: Route; label: string; icon: ReactNode }[] = [
   { id: 'timer', label: 'Timer', icon: <TimerIcon /> },
   { id: 'solves', label: 'Solves', icon: <ListIcon /> },
   { id: 'insights', label: 'Insights', icon: <ChartIcon /> },
   { id: 'learn', label: 'Learn', icon: <BookIcon /> },
+  { id: 'extensions', label: 'Extensions', icon: <ExtensionsIcon /> },
   { id: 'settings', label: 'Settings', icon: <SettingsIcon /> },
 ]
 
@@ -116,6 +118,7 @@ export default function App() {
               {route === 'solves' && <SolvesPage />}
               {route === 'insights' && <InsightsPage />}
               {route === 'learn' && <Suspense fallback={<div className="page dim">Loading lessons…</div>}><Learn /></Suspense>}
+              {route === 'extensions' && <Suspense fallback={<div className="page dim">Loading extensions…</div>}><Extensions /></Suspense>}
               {route === 'settings' && <SettingsPage />}
             </div>
           </SessionContext>

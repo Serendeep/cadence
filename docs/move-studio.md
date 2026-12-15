@@ -1,10 +1,14 @@
 # Move studio
 
-Enable **Move studio** in **Settings > Extensions** for one puzzle or all puzzles. Open it below the standard timer. You can practise with a keyboard and mouse or a touch screen.
+Enable **Move studio** in **Extensions → Timer tools** for one puzzle or all puzzles. Open it below the standard timer. You can practise with a keyboard and mouse or a touch screen.
 
 ## Replay a solve
 
 The editor opens the last solve for the current puzzle. Cadence fills in captured smart cube turns and labels the phases it can detect. For a manual solve, enter the moves yourself. **Current scramble** loads the timer scramble. **Try an example** loads a short sequence with a matching starting position.
+
+Select one of the last 12 recordings in the current session or choose a turn in the move list. The player starts immediately before that turn. **Next** and **Previous** step through the sequence. **Return to replay** restores the selected phase or full solve.
+
+For recorded turns, choose a pause threshold from 250 to 1,000 ms. Cadence underlines moves preceded by a gap at least that long. **Next pause** jumps to the following gap and wraps at the end. A gap measures time between two recorded turns. It can include a rotation or a missed input. Editing the scramble or moves clears timing until you reload a recording.
 
 Enter one step per line. Put a name after two slashes. For example, start with the scramble `R U2` and enter these moves.
 

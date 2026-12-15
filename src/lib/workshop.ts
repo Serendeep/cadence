@@ -1,3 +1,4 @@
+import type { LibrarySource } from './libraries'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { validateLayout, type Layout, type Screen } from './layouts'
 import { knownEvents, EVENTS, PACK_EVENTS } from './events'
@@ -42,6 +43,7 @@ export interface Preferences {
   enabled: Record<string, Partial<Record<Tool, boolean>>>
   packs: Pack[]
   community: string[]
+  libraries?: LibrarySource[]
   autoUpdate: boolean
   extras: Extra[]
   themePack?: string
@@ -106,6 +108,7 @@ export function readWorkshop(): Preferences {
   const numeric = (name: 'bpm' | 'seconds' | 'average', min: number, max: number) =>
     Number.isInteger(p[name]) && p[name] >= min && p[name] <= max ? p[name] : defaults[name]
   return {
+    libraries: Array.isArray(p.libraries) ? p.libraries.filter(s => typeof s?.url === 'string' && typeof s.raw === 'string').slice(0, 6) : undefined,
     layouts, enabled, packs, extras, autoUpdate: p.autoUpdate === true,
     bpm: numeric('bpm', 30, 240), seconds: numeric('seconds', 1, 3600), average: numeric('average', 3, 1000),
     community: Array.isArray(p.community) ? p.community.filter(installed) : [],

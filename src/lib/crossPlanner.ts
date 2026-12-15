@@ -1,4 +1,4 @@
-import { applyMove, FACES, solvedCube, splitAlg, type Face, type Sticker } from './cube'
+import { applyAlg, crossSolved, isFaceMove, applyMove, FACES, solvedCube, splitAlg, type Face, type Sticker } from './cube'
 
 // One sticker identifies an edge's position and orientation. Track only the
 // four stickers of the chosen colour, in their original order.
@@ -34,6 +34,14 @@ function distances(goal: number, start: number) {
     }
   }
   return distance
+}
+
+export function checkCross(scramble: string, face: Face, answer: string) {
+  const moves = splitAlg(answer.replaceAll('’', "'")).map(move => move.replace(/2'$/, '2'))
+  if (moves.length > 30) throw Error('Use up to 30 turns.')
+  if (!moves.length || !moves.every(isFaceMove)) throw Error('Use face turns separated by spaces.')
+  const state = applyAlg(applyAlg(solvedCube(), scramble), moves.join(' '))
+  return { solved: crossSolved(state, face), moves: moves.join(' '), count: moves.length }
 }
 
 /** Up to three plans with distinct openings. A half turn counts as one move. */

@@ -19,7 +19,7 @@ A speedcubing timer for the desktop, the browser and your phone. It stays out of
 - **Smart cube lab.** A 3D cube follows your turns, and on cubes with a gyroscope, how you hold it. Cadence guides the scramble, times from your first turn until the cube is solved, splits the solve into CFOP or Roux phases, counts rotations and keeps every move for a 3D replay.
 - **Insights.** Compare sessions, track personal bests and see which [practice suggestions](docs/insights-performance.md) your recent results support.
 - **Learn.** Follow a [solving guide](docs/learning.md), play moves, quiz yourself on recognition and save your own algorithms. Pick up where you left off offline.
-- **Layouts and extensions.** [Arrange widgets](docs/layouts.md) for each puzzle and screen size. Try the [cross planner, race mode or OBS overlay](docs/timer-tools.md), or install a [community pack](docs/extensions.md).
+- **Layouts and extensions.** [Arrange widgets](docs/layouts.md) for each puzzle and screen size. Try the [cross planner, race mode or OBS overlay](docs/timer-tools.md), review pauses in [Move studio](docs/move-studio.md), or [create and share a library](docs/extensions.md#create-and-share-a-library) of lessons, themes and practice scrambles.
 - **Coming from csTimer?** Drop your csTimer export on the Settings page. Importing the same file again adds nothing, so you can keep topping up from newer exports.
 - **Sync, if you want it.** Sign in with a WCA account to sync solves, sessions and core settings. A [Cadence backup](docs/user-guide.md) also carries lessons, packs, layouts and extension preferences between devices.
 

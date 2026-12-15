@@ -20,6 +20,10 @@ export interface Round {
   count: 3 | 5
 }
 
+export function newRound(session: number, count: Round['count']): Round {
+  return { session, count, started: Date.now() }
+}
+
 export function attempts(solves: readonly Solve[], round: Round) {
   const values: number[] = []
   for (let i = solves.length - 1; i >= 0 && solves[i].date >= round.started; i--) {

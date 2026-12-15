@@ -1,0 +1,13 @@
+{
+  "version": 2, "id": "pair-tracking", "event": "333", "title": "Track an F2L pair",
+  "lessons": [
+    {
+      "id": "right", "title": "Right slot", "setup": "R U' R'", "alg": "R U R'",
+      "steps": ["Hold the empty slot at front right. Find its corner and edge in the top layer.", "Predict where both pieces will go after R. Step through the moves to check.", "Reset the position. Watch a different top edge while you insert the pair from memory."]
+    },
+    {
+      "id": "left", "title": "Left slot", "setup": "L' U L", "alg": "L' U' L",
+      "steps": ["Find the matching pair for the front left slot.", "Predict the direction of the U turn before playing the moves.", "Alternate the two inserts. Aim to keep sight of another edge through each insertion."]
+    }
+  ]
+}

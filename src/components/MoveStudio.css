@@ -13,3 +13,7 @@
   .move-studio textarea, .move-studio input, .move-studio select { font-size: 16px; }
   .move-studio .study-actions { gap: 6px 12px; }
 }
+.move-timeline .turns { display: flex; flex-wrap: wrap; gap: 4px; max-height: 7rem; overflow: auto; margin-block: 8px; }
+.turns .textbtn { font-family: var(--mono); min-width: 32px; padding: 6px; border-radius: 6px; }
+.turns [data-pause=true] { box-shadow: inset 0 -2px var(--acc); }
+.turns [aria-pressed=true] { color: var(--acc-ink); background: var(--acc); }

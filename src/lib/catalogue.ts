@@ -9,8 +9,27 @@ export const catalogue = Object.entries(files).map(([file, raw]) => ({
 export async function fetchUpdate(current: Pack, signal: AbortSignal) {
   const entry = catalogue.find(e => e.pack.id === current.id)
   if (!entry) throw Error('Unknown source.')
-  const response = await fetch('https://raw.githubusercontent.com/Serendeep/cadence-extensions/main/' + entry.path, {
-    signal: AbortSignal.any([signal, AbortSignal.timeout(10000)]), credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
+  const raw = await downloadJSON('https://raw.githubusercontent.com/Serendeep/cadence-extensions/main/' + entry.path, signal)
+  const { validatePack } = await import('./packMoves')
+  const next = await validatePack(raw, signal)
+  signal.throwIfAborted()
+  if (next.id !== current.id) throw Error('Unexpected extension.')
+  return next
+}
+
+export function extensionURL(input: string) {
+  const url = new URL(input)
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+    throw Error('Use a public HTTPS file link without credentials, query parameters or fragments.')
+  const github = url.hostname === 'github.com' && url.pathname.match(/^\/([^/]+\/[^/]+)\/blob\/(.+\/.+)$/)
+  if (github) return 'https://raw.githubusercontent.com/' + github[1] + '/' + github[2]
+  return url.href
+}
+
+export async function downloadJSON(input: string, signal?: AbortSignal) {
+  const timeout = AbortSignal.timeout(10000)
+  const response = await fetch(extensionURL(input), {
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', cache: 'no-store',
   })
   if (!response.ok || !response.body) throw Error('Download failed.')
   const reader = response.body.getReader()
@@ -26,12 +45,8 @@ export async function fetchUpdate(current: Pack, signal: AbortSignal) {
     buffer.set(value, length)
     length += value.length
   }
-  signal.throwIfAborted()
-  const { validatePack } = await import('./packMoves')
-  const next = await validatePack(new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0,length)), signal)
-  signal.throwIfAborted()
-  if (next.id !== current.id) throw Error('Unexpected extension.')
-  return next
+  signal?.throwIfAborted()
+  return new TextDecoder('utf-8', { fatal: true }).decode(buffer.subarray(0, length))
 }
 
 export function updateStatus(current: Pack, next: Pack) {

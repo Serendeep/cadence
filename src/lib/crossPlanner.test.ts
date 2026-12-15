@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { puzzles } from 'cubing/puzzles'
 import { FACES, splitAlg } from './cube'
-import { planCross } from './crossPlanner'
+import { checkCross, planCross } from './crossPlanner'
 
 describe('cross planner', () => {
   it('recognises solved crosses and counts a half turn once', () => {
@@ -39,4 +39,15 @@ describe('cross planner', () => {
       expect(splitAlg(plan).length).toBeLessThanOrEqual(shortest + 1)
     }
   })
+})
+
+it('checks alignment, half turns and alternate plans on every cross colour', () => {
+  for (const face of FACES) {
+    for (const plan of planCross("F2 U L' R", face)) {
+      expect(checkCross("F2 U L' R", face, plan).solved).toBe(true)
+    }
+  }
+  expect(checkCross('U2', 'U', 'U')).toMatchObject({ solved: false })
+  expect(checkCross('U2', 'U', "U2'")).toMatchObject({ solved: true, count: 1 })
+  expect(() => checkCross('U', 'U', 'M')).toThrow('face turns')
 })

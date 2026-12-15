@@ -1,0 +1,70 @@
+{
+  "version": 1,
+  "name": "Cadence community",
+  "author": "Serendeep",
+  "profile": "https://github.com/Serendeep",
+  "entries": [
+    {
+      "file": "extras/cross-ladder.json",
+      "release": "1.0.0",
+      "description": "Eight short scrambles for planning a white cross. Work up from two turns to five."
+    },
+    {
+      "file": "extras/pocket.json",
+      "release": "1.0.0",
+      "description": "Warm up with three short 2×2 scrambles."
+    },
+    {
+      "file": "extras/tide.json",
+      "release": "1.0.0",
+      "description": "A graphite theme with a sea-green accent."
+    },
+    {
+      "file": "interactive/clock-alignment.json",
+      "release": "1.0.0",
+      "description": "Play Setup on a solved Clock and count the hands that move together on the second turn."
+    },
+    {
+      "file": "interactive/corner-return.json",
+      "release": "1.0.0",
+      "description": "Play Setup from solved. Watch the corner that leaves the bottom layer."
+    },
+    {
+      "file": "interactive/ortega-faces.json",
+      "release": "1.0.0",
+      "description": "Tell two one-sticker cases apart on 2×2.",
+      "screenshot": "ortega-faces.png"
+    },
+    {
+      "file": "interactive/pair-tracking.json",
+      "release": "1.0.0",
+      "description": "Insert from either side while following the next edge.",
+      "screenshot": "pair-tracking.png"
+    },
+    {
+      "file": "interactive/square-one-slice.json",
+      "release": "1.0.0",
+      "description": "Follow the setup. Locate the gaps on both sides of the top layer."
+    },
+    {
+      "file": "packs/dial-tracking.json",
+      "release": "1.0.0",
+      "description": "Choose a pin setting and a wheel. Point to every hand you think the wheel will move."
+    },
+    {
+      "file": "packs/first-layer.json",
+      "release": "1.0.0",
+      "description": "Find two touching corners that match on two faces. If there is no pair, try one turn to make one."
+    },
+    {
+      "file": "packs/quiet-hands.json",
+      "release": "1.0.0",
+      "description": "Solve slowly. When you pause, name the piece you were looking for."
+    },
+    {
+      "file": "packs/tip-check.json",
+      "release": "1.0.0",
+      "description": "Hold the puzzle with one tip pointing up. Inspect all four tips, including the one at the back."
+    }
+  ]
+}

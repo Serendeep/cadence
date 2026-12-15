@@ -1,4 +1,4 @@
-import { attempts, type Round } from '../lib/timerExtras'
+import { attempts, newRound, type Round } from '../lib/timerExtras'
 import { TimerDigits } from '../components/TimerDigits'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
@@ -88,7 +88,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
   const saved = prefs.layouts[layoutKey(ev.id, screen)]
   const layout = saved ?? defaultLayout(screen, false, ev.id)
   const widgets = <TimerWidgets layout={layout} sides={screen === 'wide'} busy={focused} scramble={scramble}
-    round={round} scores={scores} begin={count => startRound(count && sessionId != null ? { count, session: sessionId, started: Date.now() } : undefined)}
+    round={round} scores={scores} begin={count => startRound(count && sessionId != null ? newRound(sessionId, count) : undefined)}
     session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
 
   return (
