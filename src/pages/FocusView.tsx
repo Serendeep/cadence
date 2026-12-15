@@ -1,6 +1,6 @@
 import { attempts, type Round } from '../lib/timerExtras'
 import { TimerDigits } from '../components/TimerDigits'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
 import { useDevices } from '../lib/deviceStore'
 import { eventById, isBlind } from '../lib/events'
@@ -49,7 +49,13 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
   )
   const { state, now, signal } = engine
   const focused = isFocused(state)
-  useEffect(() => onFocusChange(focused), [focused, onFocusChange])
+  const screen = useScreen()
+  const stage = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    onFocusChange(focused)
+    // Space can start a solve while the user is reading widgets below the timer.
+    if (focused && screen === 'compact') stage.current?.scrollIntoView({ block: 'nearest' })
+  }, [focused, onFocusChange, screen])
   useEffect(() => () => onFocusChange(false), [onFocusChange])
 
   // Keyup may precede the database notification by several frames.
@@ -79,7 +85,6 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
   })()
 
   const ev = eventById(data.session?.event ?? '333')
-  const screen = useScreen()
   const saved = prefs.layouts[layoutKey(ev.id, screen)]
   const layout = saved ?? (ev.id === 'clock' ? { ...defaultLayout(screen), preview: settings.scramblePreview } : defaultLayout(screen))
   const widgets = <TimerWidgets layout={layout} sides={screen === 'wide'} busy={focused} scramble={scramble}
@@ -87,14 +92,14 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
     session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
 
   return (
-    <div className="page timer-page" onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
+    <div className={`page timer-page ${screen}`} onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
       <div className="band top">
         <TimerConfigBar data={data} settings={settings} competing={!!competing} />
         {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
         <ScrambleLine scramble={scramble} scrambleError={scrambleError} onNewScramble={onNewScramble} onPrevious={onPrevious} />
       </div>
 
-      <div className="stage">
+      <div ref={stage} className="stage">
         {typing ? (
           <TypedEntry onSave={(r) => save({ ...r, source: 'typing' })} />
         ) : (

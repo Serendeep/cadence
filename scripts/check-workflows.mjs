@@ -16,6 +16,63 @@ async function profile(width) {
   return page
 }
 
+async function compactTimer() {
+  const page = await profile(390)
+  await page.goto(url + 'timer')
+  await page.waitForSelector('.firstrun')
+  await page.evaluate(async () => {
+    const all = { competition: true, previous: true, metric: true, cross: true, studio: true, stream: true }
+    localStorage.setItem('cadence:workshop:1', JSON.stringify({ enabled: { all } }))
+    const { sessionId } = JSON.parse(localStorage.getItem('better-cstimer:settings'))
+    const db = await new Promise((resolve, reject) => {
+      const request = indexedDB.open('better-cstimer')
+      request.onsuccess = () => resolve(request.result)
+      request.onerror = () => reject(request.error)
+    })
+    const tx = db.transaction('solves', 'readwrite')
+    for (let i = 0; i < 12; i++) {
+      tx.objectStore('solves').add({ sessionId, event: '333', date: Date.now() - i * 60000,
+        time: 16000 + i * 100, penalty: 'ok', scramble: 'F U R', uid: 'layout-' + i, updated: 1 })
+    }
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve
+      tx.onabort = () => reject(tx.error)
+    })
+    db.close()
+  })
+  await page.reload()
+  await page.waitForSelector(ready)
+  await page.waitForSelector('.lastsolve .delta')
+  await page.waitForSelector('.timer-tools')
+  for (const [width, height] of [[390, 844], [667, 375], [568, 320], [1024, 768], [320, 568]]) {
+    await page.setViewportSize({ width, height })
+    const main = await page.locator('main').boundingBox()
+    const result = await page.locator('.lastsolve').boundingBox()
+    assert.ok(result.y + result.height <= main.y + main.height, 'Result cut off at ' + width)
+  }
+
+  await page.locator('.widget-group').dispatchEvent('pointerdown', { pointerType: 'touch' })
+  await page.waitForSelector('.clock.idle')
+  const clock = page.locator('.clock')
+  await clock.dispatchEvent('pointerdown', { pointerType: 'touch' })
+  await page.waitForSelector('.clock.ready')
+  await clock.dispatchEvent('pointercancel', { pointerType: 'touch' })
+  await page.waitForSelector('.clock.idle')
+  await page.locator('main').evaluate(el => { el.scrollTop = el.scrollHeight })
+  await page.keyboard.down('Space')
+  await page.waitForSelector('.clock.ready')
+  assert.ok((await clock.boundingBox()).y >= 0, 'Keyboard start left the timer offscreen')
+  await page.keyboard.up('Space')
+  await page.keyboard.press('Escape')
+
+  await page.setViewportSize({ width: 768, height: 1024 })
+  await page.goto(url + 'settings/timing')
+  await page.waitForSelector('.setting .seg')
+  assert.ok(await page.locator('.setting .ctl').evaluateAll(rows =>
+    rows.every(row => row.getBoundingClientRect().right <= innerWidth)), 'Timing controls clipped')
+  await page.close()
+}
+
 async function puzzles() {
   const page = await profile(1280)
   await page.goto(url + 'timer')
@@ -80,9 +137,10 @@ async function restore() {
 }
 
 try {
+  await compactTimer()
   await puzzles()
   await restore()
-  console.log('Puzzle timing and cross-device restore passed')
+  console.log('Compact layout, puzzle timing and cross-device restore passed')
 } finally {
   await browser.close()
   await server.close()

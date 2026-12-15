@@ -151,8 +151,12 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
 .menu .sep { height: 1px; background: var(--line); margin: 4px 6px; }
 
 /* ---------- timer screen ---------- */
-/* Equal top and bottom bands put the time on the screen's middle line; either band grows only if its content must. */
-.timer-page { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(max-content, 1fr) auto minmax(max-content, 1fr); min-height: 100%; padding-top: 22px; user-select: none; }
+/* Wide layouts centre the clock between two equally sized bands. */
+.timer-page { --timer-size: clamp(88px, min(17vw, 26vh), 230px); position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(max-content, 1fr) auto minmax(max-content, 1fr); min-height: 100%; padding-top: 22px; user-select: none; }
+/* Leave room for the scramble without mirroring the full stack of widgets above the clock. */
+.timer-page.compact {
+  grid-template-rows: minmax(max-content, calc(46dvh - var(--timer-size) / 2 - 32px)) auto 1fr;
+}
 .band { display: flex; flex-direction: column; min-width: 0; }
 .band.top { gap: clamp(18px, 4vh, 40px); }
 .band.top .scramble { margin-top: 0; }
@@ -186,11 +190,11 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
 .scramble.long { font-family: var(--mono); font-size: clamp(13px, 1.3vw, 16px); text-align: left; white-space: pre-wrap; word-spacing: 0; }
 .scramble .tools { display: flex; justify-content: center; gap: 4px; margin-top: 8px; }
 .stage {
-  position: relative; display: grid; place-items: center; padding: clamp(6px, 2vh, 18px) 0; touch-action: none;
+  position: relative; display: grid; place-items: center; padding: clamp(6px, 2vh, 18px) 0;
   container-type: inline-size;
-  --timer-size: clamp(88px, min(17vw, 26vh), 230px);
   --timer-width: 100cqi;
 }
+.compact .stage, .stage > .clock { touch-action: none; }
 .bigtime {
   font-weight: 500; white-space: nowrap; line-height: 1; letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums; transition: color 0.18s linear; will-change: transform;
@@ -271,6 +275,11 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
   .scramble .tools { margin-top: 0; }
   .stage { padding-block: 6px; }
   .lastsolve { margin-top: 10px; }
+}
+
+@media (min-width: 520px) and (max-width: 720px) and (max-height: 440px) {
+  .timer-page { --timer-size: 20dvh; }
+  .lastsolve .delta { flex-basis: auto; margin: 0 10px 0 0; }
 }
 
 /* cube net */
@@ -409,7 +418,8 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
 /* text colour flips at the same 50% line as the background */
 .swatch .split-sample { display: block; font-style: normal; background: linear-gradient(90deg, #1b1b1b 50%, #ecebe8 50%) 0 0 / 88px 100% no-repeat; background-position: -10px 0; -webkit-background-clip: text; background-clip: text; color: transparent; }
 .swatch[aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fg); }
-@media (max-width: 720px) { .setting { grid-template-columns: 1fr; } }
+.settings-body { container-type: inline-size; }
+@container (max-width: 560px) { .setting { grid-template-columns: minmax(0, 1fr); } }
 /* section labels on the Settings page; the first row under each keeps no top rule */
 
 /* toast */
