@@ -65,6 +65,13 @@ function createWindow() {
   win.on('closed', () => ipcMain.off('bluetooth-select', onSelect))
 
   win.webContents.setWindowOpenHandler(({ url }) => {
+    const page = new URL(DEV_URL ?? 'app://bundle/')
+    if (url.startsWith(page.href + '#/capture-') && /^#\/capture-[a-f0-9-]{36}$/.test(new URL(url).hash)) {
+      return { action: 'allow', overrideBrowserWindowOptions: {
+        parent: win, autoHideMenuBar: true,
+        webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
+      } }
+    }
     if (/^https?:\/\//.test(url)) void shell.openExternal(url)
     return { action: 'deny' }
   })

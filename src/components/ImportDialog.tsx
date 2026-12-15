@@ -52,7 +52,7 @@ export function ImportDialog({ preview, onCancel, onConfirm }: { preview: Import
       )}
       {preview.invalidPreferences && <p role="alert">This backup has unreadable preferences. You can still import the solves.</p>}
       {preview.portable && <label>
-        <input type="checkbox" checked={restore} onChange={e => setRestore(e.target.checked)} /> Restore layouts, extension settings, {preview.portable.preferences.packs.length} lesson packs and learning progress. This replaces matching items and notes on this device.
+        <input type="checkbox" checked={restore} onChange={e => setRestore(e.target.checked)} /> Restore layouts, extension settings, {preview.portable.preferences.packs.length + (preview.portable.preferences.extras?.length ?? 0)} packs and learning progress. This replaces matching items and notes on this device.
       </label>}
       <div className="row">
         <button type="button" className="btn" onClick={onCancel}>{nothing ? 'Close' : 'Cancel'}</button>

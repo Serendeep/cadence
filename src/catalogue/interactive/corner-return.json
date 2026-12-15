@@ -1,0 +1,28 @@
+{
+  "version": 2,
+  "id": "corner-return",
+  "event": "333",
+  "title": "Corner return",
+  "states": { "lifted": "R U' R'" },
+  "lessons": [
+    {
+      "id": "trace",
+      "title": "Trace the corner",
+      "state": "lifted",
+      "steps": [
+        "Play Setup from solved. Watch the corner that leaves the bottom layer.",
+        "Switch to Position. Match the two side colours to its slot."
+      ]
+    },
+    {
+      "id": "insert",
+      "title": "Return the corner",
+      "state": "lifted",
+      "alg": "R U R'",
+      "steps": [
+        "Start in the same position. Predict where the corner will go after the first turn.",
+        "Play the algorithm and compare with Result. Hide the moves and try it yourself."
+      ]
+    }
+  ]
+}

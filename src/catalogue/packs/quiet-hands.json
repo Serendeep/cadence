@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "quiet-hands",
+  "event": "333",
+  "title": "Quiet hands",
+  "lessons": [
+    {
+      "id": "pause",
+      "title": "Find the pause",
+      "steps": [
+        "Solve slowly. When you pause, name the piece you were looking for.",
+        "Repeat the scramble. Find that piece before you reach the pause.",
+        "Try once more at a steady pace. Write down what helped."
+      ]
+    },
+    {
+      "id": "look-ahead",
+      "title": "Look one pair ahead",
+      "steps": [
+        "Start with a solved cross. Choose a corner and edge you can insert without watching your hands.",
+        "While you insert the pair, track one other corner. Stop turning and point to it.",
+        "Repeat at a pace where you can find that corner on three consecutive attempts."
+      ]
+    }
+  ]
+}

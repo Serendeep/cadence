@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "puzzle",
+  "id": "kilominx",
+  "title": "Kilominx",
+  "event": "kilominx",
+  "generator": true
+}

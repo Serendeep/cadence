@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "kind": "puzzle",
+  "id": "fto",
+  "title": "Face-Turning Octahedron",
+  "event": "fto",
+  "generator": true
+}

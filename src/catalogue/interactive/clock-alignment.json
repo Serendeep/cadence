@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "id": "clock-alignment",
+  "event": "clock",
+  "title": "Clock alignment",
+  "lessons": [
+    {
+      "id": "track",
+      "title": "Follow a group of dials",
+      "setup": "ALL2+ UR3-",
+      "alg": "UR3+ ALL2-",
+      "steps": [
+        "Play Setup on a solved Clock and count the hands that move together on the second turn.",
+        "Step through Algorithm. Pause after UR3+ to check that the front hands align.",
+        "Predict the final turn, then compare your Clock with Result."
+      ]
+    }
+  ]
+}

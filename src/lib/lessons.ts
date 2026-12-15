@@ -1,4 +1,4 @@
-import { EVENTS } from './events'
+import { knownEvents } from './events'
 
 export interface Lesson {
   id: string
@@ -36,7 +36,7 @@ export function parsePack(raw: string): Pack {
   if (new TextEncoder().encode(raw).length > 65536) throw Error('Use a pack under 64 KB.')
   const pack: Pack = JSON.parse(raw)
   const interactive = pack?.version === 2
-  if (!pack || (!interactive && pack.version !== 1) || !slug(pack.id) || !EVENTS.some(e => e.id === pack.event) ||
+  if (!pack || (!interactive && pack.version !== 1) || !slug(pack.id) || !knownEvents.some(e => e.id === pack.event) ||
     !text(pack.title, 60) || !fields(pack, ['version','id','event','title','lessons', ...(interactive ? ['states'] : [])]) ||
     !Array.isArray(pack.lessons) || !pack.lessons.length || pack.lessons.length > 32) throw Error('Check the pack format against the example.')
   if (pack.states !== undefined && (!pack.states || typeof pack.states !== 'object' || Array.isArray(pack.states) ||
@@ -106,6 +106,13 @@ const paths: Record<string, Lesson[]> = {
   clock: [guide('pins','Read the linked dials', 'UR3+ ALL2-', 'Find the upper-right pin. Watch which hands move together during UR.', 'Count three marks clockwise. Compare the linked hands with those that stayed still.', 'Watch ALL shift the face together. Check the hands against twelve.'), guide('align','Keep relative positions', 'U2+ ALL3+', 'Choose two hands in the upper row and count the gap between them.', 'Predict their gap after the U move and check by stepping forward.', 'Use the final turn to bring the aligned hands to twelve.')],
 }
 export function lessons(event: string): Lesson[] {
+  if (['fto', 'redi_cube', 'kilominx'].includes(event)) {
+    const piece = event === 'redi_cube' ? 'an edge' : event === 'fto' ? 'a centre' : 'a corner'
+    return [
+      guide('trace', 'Trace ' + piece, "R U R'", 'Find ' + piece + ' that moves on the first turn.', 'Watch its stickers during U. Predict its location after the last turn.', 'Undo the sequence one move at a time and check your prediction.'),
+      guide('reverse', 'Plan a reversal', "F R U R' F'", 'Play the setup and pause. Identify the turn that exposed the top layer.', 'Find the two moves that undo the setup around the U turn.', 'Repeat without the model and compare the final position.'),
+    ]
+  }
   if (event.endsWith('bf')) return blind(event !== '333bf')
   if (paths[event]) return paths[event]
   const width = Number(event[0]) - 2

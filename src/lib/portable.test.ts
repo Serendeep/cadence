@@ -59,6 +59,22 @@ it('rolls back reviews if storage runs out before preferences can be written', (
   expect(stored.get(reviews)).toBe('{}')
 })
 
+it('restores validated themes without enabling downloads or binding a session by its old ID', async () => {
+  configure({
+    autoUpdate: true, practice: { sessionId: 7, id: 'practice' },
+    extras: [{ kind: 'theme', version: 1, title: 'Moon', id: 'moon', base: 'graphite', accent: '#eeeeff' }],
+    themePack: 'moon',
+  })
+  const portable = JSON.parse(JSON.stringify(snapshot([])))
+  expect(portable.preferences.practice).toBeUndefined()
+  portable.preferences.autoUpdate = true
+  clearWorkshop()
+  restorePortable(await validatePortable(portable), [])
+  expect(getWorkshop()).toMatchObject({ autoUpdate: false, themePack: 'moon' })
+  portable.preferences.extras[0].accent = 'invalid'
+  await expect(validatePortable(portable)).rejects.toThrow()
+})
+
 it('checks learning progress and personal algorithms before restoring them', async () => {
   const data = snapshot([])
   const review = { collections: ['Corners'], opened: 123, step: 2, variants: ["R U R'"], attempts: [false, true] }

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "id": "tip-check",
+  "event": "pyram",
+  "title": "Pyraminx tip check",
+  "lessons": [
+    {
+      "id": "inspect",
+      "title": "Remember the hidden tip",
+      "steps": [
+        "Hold the puzzle with one tip pointing up. Inspect all four tips, including the one at the back.",
+        "Name the tips that need a turn and put the puzzle down in the same orientation.",
+        "Pick it up and align those tips from memory. Check each tip against its neighbours."
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
 import type { Layout, Screen } from './layouts'
-import { EVENTS } from './events'
+import { knownEvents, EVENTS, PACK_EVENTS } from './events'
 import { toast } from './toast'
+import type { Extra } from './extensions'
 import type { Pack } from './lessons'
 
 export interface Review {
@@ -23,7 +24,9 @@ export function recordAttempt(review: Review, clean: boolean, now: number): Revi
   return { ...review, tries: (review.tries ?? 0) + 1, streak, due: now + (clean ? Math.min(30, 2 ** (streak - 1)) * 86400000 : 600000) }
 }
 
-export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds' }
+export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds',
+  competition: 'Competition simulator', previous: 'Race a previous solve', metric: 'Custom statistic',
+  cross: 'Cross planner', studio: 'Move studio', stream: 'OBS capture' }
 export type Tool = keyof typeof tools
 export { defaultLayout, presets, validateLayout, type Screen, type Layout } from './layouts'
 const query = '(min-width: 1200px) and (min-height: 700px)'
@@ -38,6 +41,11 @@ export interface Preferences {
   layouts: Record<string, Layout>
   enabled: Record<string, Partial<Record<Tool, boolean>>>
   packs: Pack[]
+  community: string[]
+  autoUpdate: boolean
+  extras: Extra[]
+  themePack?: string
+  practice?: { id: string; sessionId: number }
   bpm: number
   seconds: number
   average: number
@@ -64,13 +72,13 @@ const subscribe = (notify: () => void) => {
   return () => { listeners.delete(notify) }
 }
 const key = 'cadence:workshop:1'
-const defaults: Preferences = { layouts: {}, enabled: {}, packs: [], bpm: 80, seconds: 20, average: 25 }
+const defaults: Preferences = { layouts: {}, enabled: {}, packs: [], community: [], autoUpdate: false, extras: [], bpm: 80, seconds: 20, average: 25 }
 let preferences: Preferences
 export function clearWorkshop() {
   preferences = defaults
   listeners.forEach(fn => fn())
   localStorage.removeItem(key)
-  for (const event of EVENTS) localStorage.removeItem('cadence:reviews:' + event.id)
+  for (const event of knownEvents) localStorage.removeItem('cadence:reviews:' + event.id)
 }
 export const getWorkshop = () => preferences ??= read<Preferences>(key, defaults)
 export const useWorkshop = () => useSyncExternalStore(subscribe, getWorkshop)
@@ -82,7 +90,7 @@ export function replaceWorkshop(next: Preferences) {
   listeners.forEach(fn => fn())
 }
 export function configure(change: Partial<Preferences>) {
-  preferences = { ...preferences, ...change }
+  preferences = { ...getWorkshop(), ...change }
   write(key, preferences)
   listeners.forEach(fn => fn())
 }
@@ -98,4 +106,10 @@ export function useReviews(event: string) {
     write(key, next)
   }, [key])
   return { reviews, update }
+}
+
+export function usePuzzleChoices(current?: string) {
+  const { extras } = useWorkshop()
+  return [...EVENTS, ...PACK_EVENTS.filter(event => event.id === current ||
+    extras.some(pack => pack.kind === 'puzzle' && pack.event === event.id))]
 }

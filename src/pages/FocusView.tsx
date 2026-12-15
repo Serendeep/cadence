@@ -1,3 +1,4 @@
+import { attempts, type Round } from '../lib/timerExtras'
 import { TimerDigits } from '../components/TimerDigits'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { inspectionLabel, useTimerEngine } from '../hooks/useTimerEngine'
@@ -9,7 +10,7 @@ import { effective, formatMs, parseTyped } from '../lib/time'
 import type { InputSource, Penalty } from '../lib/types'
 import { DrillBanner } from '../components/DrillBanner'
 import { Results } from '../components/Results'
-import { defaultLayout, useScreen, useWorkshop } from '../lib/workshop'
+import { defaultLayout, enabled, useScreen, useWorkshop } from '../lib/workshop'
 import { TimerWidgets } from '../components/TimerSides'
 import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
@@ -30,9 +31,14 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
     setPending(entry)
     save({ ...result, source }, () => setPending((cur) => cur === entry ? null : cur))
   }, [save, source, sessionId, scramble, last?.id])
+  const prefs = useWorkshop()
+  const [contest, startRound] = useState<Round>()
+  const round = contest && data.session && contest.session === sessionId && !drill && enabled(prefs, data.session.event, 'competition') ? contest : undefined
+  const scores = useMemo(() => round ? attempts(data.solves, round) : [], [data.solves, round])
+  const competing = round && scores.length < round.count && !typing
   const engine = useTimerEngine(
     {
-      inspection: settings.inspection && !blind,
+      inspection: (settings.inspection || !!competing) && !blind,
       blind,
       holdMs: settings.holdMs,
       voice: settings.inspectionVoice,
@@ -74,16 +80,16 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
 
   const ev = eventById(data.session?.event ?? '333')
   const screen = useScreen()
-  const prefs = useWorkshop()
   const saved = prefs.layouts[layoutKey(ev.id, screen)]
   const layout = saved ?? (ev.id === 'clock' ? { ...defaultLayout(screen), preview: settings.scramblePreview } : defaultLayout(screen))
   const widgets = <TimerWidgets layout={layout} sides={screen === 'wide'} busy={focused} scramble={scramble}
+    round={round} scores={scores} begin={count => startRound(count && sessionId != null ? { count, session: sessionId, started: Date.now() } : undefined)}
     session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={dec} />
 
   return (
     <div className="page timer-page" onPointerDown={engine.pointerDown} onPointerUp={engine.pointerUp} onPointerCancel={engine.pointerUp}>
       <div className="band top">
-        <TimerConfigBar data={data} settings={settings} />
+        <TimerConfigBar data={data} settings={settings} competing={!!competing} />
         {drill && <DrillBanner drill={drill} solves={data.solves} decimals={settings.decimals} />}
         <ScrambleLine scramble={scramble} scrambleError={scrambleError} onNewScramble={onNewScramble} onPrevious={onPrevious} />
       </div>

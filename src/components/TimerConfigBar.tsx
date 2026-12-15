@@ -1,9 +1,10 @@
+import { usePuzzleChoices } from '../lib/workshop'
 import { useState } from 'react'
 import { useSessionCounts, type SessionData } from '../hooks/useSessionData'
 import { createSession, updateSession } from '../lib/db'
 import { connectCube, connectExternal, disconnectCube, disconnectExternal, useDevices, type CubeKind } from '../lib/deviceStore'
 import { bluetoothAvailable } from '../lib/devices'
-import { EVENTS, eventById, isBlind } from '../lib/events'
+import { eventById, isBlind } from '../lib/events'
 import { setSettings, type InputMethod, type Settings } from '../lib/settings'
 import type { Session } from '../lib/types'
 import { Menu } from './Menu'
@@ -11,11 +12,12 @@ import { Menu } from './Menu'
 const INPUT_LABEL: Record<InputMethod, string> = { keyboard: 'keyboard', typing: 'typing', stackmat: 'stackmat', gantimer: 'gan timer', smartcube: 'smart cube' }
 
 /** Event, session, inspection and input as a row of quiet text menus. */
-export function TimerConfigBar({ data, settings }: { data: SessionData; settings: Settings }) {
+export function TimerConfigBar({ data, settings, competing }: { data: SessionData; settings: Settings; competing?: boolean }) {
   const devices = useDevices()
   const counts = useSessionCounts()
   const [showArchived, setShowArchived] = useState(false)
   const ev = eventById(data.session?.event ?? '333')
+  const choices = usePuzzleChoices(ev.id)
   const isOpen = (s: Session) => s.id === data.session?.id
   const archived = data.sessions.filter((s) => s.archived && !isOpen(s))
   const sessionItem = (s: Session) => ({
@@ -63,7 +65,7 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
       <Menu
         label="Puzzle"
         trigger={<b>{ev.short}</b>}
-        items={EVENTS.map((e) => ({ key: e.id, label: e.name, checked: e.id === ev.id, onSelect: () => void chooseEvent(e.id) }))}
+        items={choices.map((e) => ({ key: e.id, label: e.name, checked: e.id === ev.id, onSelect: () => void chooseEvent(e.id) }))}
       />
       <Menu
         label="Session"
@@ -87,7 +89,7 @@ export function TimerConfigBar({ data, settings }: { data: SessionData; settings
       {ev.id !== '333fm' && <>
         {isBlind(ev.id) ? (
           <span className="textbtn" title="WCA blindfolded events have no inspection">inspection <b>none</b></span>
-        ) : (
+        ) : competing ? <span className="textbtn">Round inspection <b>15s</b></span> : (
           <button type="button" className="textbtn" onClick={() => setSettings({ inspection: !settings.inspection })} aria-pressed={settings.inspection}>
             inspection <b>{settings.inspection ? '15s' : 'off'}</b>
           </button>

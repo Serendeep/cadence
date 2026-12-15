@@ -620,3 +620,6 @@ input[type="checkbox"] { accent-color: var(--fg); }
 .pack-form button { justify-self: start; }
 .pack-form small { line-height: 1.5; }
 .pack-preview .row { flex-wrap: wrap; }
+
+.tool-description { display: block; max-width: 48ch; font-size: 13px; line-height: 1.4; margin-top: 4px; }
+.timer-tools select { max-width: 100%; font-size: inherit; padding: 4px 8px; }
