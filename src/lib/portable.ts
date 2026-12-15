@@ -32,7 +32,8 @@ export function snapshot(solves: Solve[]): Portable {
     if (wanted.has(id)) scrambles[id] = solveKey(solve)
   }
   // A practice session belongs to this database and network consent to this device.
-  const preferences = { ...getWorkshop(), practice: undefined, autoUpdate: false }
+  const preferences = { ...getWorkshop(), autoUpdate: false }
+  delete preferences.practice
   return { preferences, reviews, scrambles }
 }
 
