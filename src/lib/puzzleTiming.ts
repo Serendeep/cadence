@@ -8,7 +8,8 @@ export const solutionLimit = 2000
 /** Outer block turns. A wide turn counts once and a rotation costs nothing. */
 export function parseSolution(text: string) {
   if (text.length > solutionLimit || !text.trim()) return null
-  const tokens = text.trim().split(/\s+/)
+  // cubing.js writes an inverted half turn as R2'. Both directions give the same position.
+  const tokens = text.trim().split(/\s+/).map(token => token.replace(/2'$/, '2'))
   let count = 0
   for (const token of tokens) {
     if (/^[xyz][2']?$/.test(token)) continue

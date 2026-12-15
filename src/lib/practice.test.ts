@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { EVENTS } from './events'
+import { knownEvents } from './events'
 import { drillProgress, practice } from './practice'
 import type { Solve } from './types'
 
@@ -7,7 +7,7 @@ function attempt(event: string, day = 0): Solve {
   return { event, date: new Date(2026, 3, 10 + day, 12).getTime(), time: 10000, penalty: 'ok', sessionId: 1, scramble: '' }
 }
 
-test.each(EVENTS.filter(e => e.id !== '333fm'))('$id links to a real lesson only with enough evidence', ({ id }) => {
+test.each(knownEvents.filter(e => e.id !== '333fm'))('$id links to a real lesson only with enough evidence', ({ id }) => {
   const rows = Array.from({ length: 12 }, () => attempt(id))
   rows[0].penalty = rows[1].penalty = 'dnf'
   expect(practice(id, rows)?.suggestion).toBeUndefined()

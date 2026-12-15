@@ -33,6 +33,7 @@ function summary(rows: readonly Solve[]) {
 }
 
 const drills: Record<string, string> = {
+  fto: 'trace', redi_cube: 'reverse', kilominx: 'trace',
   '333': 'pair', '333oh': 'grip', '222': 'predict',
   '444': 'wings', '555': 'centres', '666': 'wings', '777': 'centres',
   pyram: 'edges', skewb: 'axis', minx: 'star', sq1: 'shape', clock: 'pins',
