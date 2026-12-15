@@ -127,6 +127,7 @@ export function FocusView({ data, settings, personalBest, drill, scramble, scram
           <div className="results firstrun">
             <a href="#/settings?import">Import from csTimer</a>
             <a href="#/settings?devices">Connect a timer or cube</a>
+            <a href="https://timer.serendeep.app/guides/" target="_blank" rel="noreferrer">Puzzle guides</a>
           </div>
         )}
         {screen === 'compact' && widgets}

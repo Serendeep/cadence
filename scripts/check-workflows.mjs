@@ -258,6 +258,22 @@ async function savedLibrary() {
   await page.close()
 }
 
+async function publicGuides() {
+  const page = await browser.newPage({ javaScriptEnabled: false })
+  const base = server.resolvedUrls.local[0]
+  const robots = await (await page.request.get(base + 'robots.txt')).text()
+  assert.match(robots, /Sitemap: https:\/\/timer.serendeep.app\/sitemap.xml/)
+  const xml = await (await page.request.get(base + 'sitemap.xml')).text()
+  const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), m => m[1])
+  assert.equal(new Set(urls).size, 20)
+  for (const canonical of urls) {
+    await page.goto(base + new URL(canonical).pathname.slice(1))
+    assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonical)
+    assert.equal(await page.locator('h1').count(), 1)
+  }
+  await page.close()
+}
+
 async function linkedExtension() {
   const page = await profile(320)
   let downloads = 0
@@ -287,12 +303,13 @@ async function linkedExtension() {
 
 try {
   await savedLibrary()
+  await publicGuides()
   await linkedExtension()
   await compactTimer()
   await puzzles()
   await lessonPack()
   await restore()
-  console.log('Linked extensions, compact layout, puzzle timing, lessons and cross-device restore passed')
+  console.log('Public guides, linked extensions, compact layout, puzzle timing, lessons and cross-device restore passed')
 } finally {
   await browser.close()
   await server.close()

@@ -83,6 +83,12 @@ __devices.orient({ x: 0, y: 0.38, z: 0, w: 0.92 })               // a gyroscope 
 
 Set Settings > input to smart cube first, so the timer page shows the lab.
 
+## Public pages
+
+The Vite plugin in [scripts/site.ts](../scripts/site.ts) builds the guide index, one page per event, the csTimer migration guide and the extension guide. Edit [solveGuides.ts](../src/lib/solveGuides.ts) for instructions shared with Learn. The generated HTML works without JavaScript. Keep the sitemap limited to public pages. Session data, settings and shared import URLs belong in app fragments.
+
+Use `npm run build` and `npx wrangler dev --local` to check `/robots.txt`, `/sitemap.xml`, `/guides/` and `/extensions/`. Unknown paths should return 404. Cadence uses hash routes, so only root navigations need the offline app fallback.
+
 ## Tests
 
 Tests sit next to the code as `*.test.ts` and run in Node. They cover:

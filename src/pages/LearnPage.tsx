@@ -152,6 +152,7 @@ function Chapters({ event, solve, retries, reviews, update }: ReturnType<typeof 
         {!all.some(visible) && <p className="dim">{filter === 'Due' ? 'No reviews due.' : 'Save a lesson to find it here.'}</p>}
       </div>
       <a className="textbtn" href="#/extensions/library">Browse extensions</a>
+      <a className="textbtn" href="https://timer.serendeep.app/guides/" target="_blank" rel="noreferrer">Puzzle guides</a>
     </aside>
     <div className="lesson">
       {solveGuides[event] && <details className="solve-guide">

@@ -8,11 +8,25 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="description" content="A speedcubing timer with deep analysis, Stackmat and smart cube support." />
-    <title>Cadence</title>
+    <meta name="description" content="Time solves offline, import csTimer sessions and practise 16 speedcubing events. Cadence supports keyboards, Stackmat timers and smart cubes." />
+    <title>Cadence | Free online speedcubing timer</title>
+    <link rel="canonical" href="https://timer.serendeep.app/" />
+    <meta property="og:title" content="Cadence | Free online speedcubing timer" />
+    <meta property="og:description" content="Time solves, review your progress and learn puzzles offline. No account required." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://timer.serendeep.app/" />
+    <meta property="og:image" content="https://timer.serendeep.app/icons/icon-512.png" />
+    <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Cadence","url":"https://timer.serendeep.app/","applicationCategory":"SportsApplication","operatingSystem":"Web, Linux, macOS, Windows","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+    </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><noscript>
+      <h1>Cadence speedcubing timer</h1>
+      <p>Enable JavaScript to time solves. You can read the <a href="/guides/">puzzle guides</a>,
+      <a href="/guides/cstimer-import/">csTimer import instructions</a> and <a href="/extensions/">extension guide</a> without it.</p>
+    </noscript></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
       if (location.hostname === 'timer.serendeep.app') {
