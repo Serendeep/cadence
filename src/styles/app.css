@@ -631,3 +631,21 @@ input[type="checkbox"] { accent-color: var(--fg); }
   :root:not([data-quiet]) .lesson-step p { animation: lesson-in 160ms ease-out; }
   @keyframes lesson-in { from { opacity: 0; transform: translateY(3px); } }
 }
+
+.lesson-views { display: flex; justify-content: center; gap: 8px 18px; flex-wrap: wrap; }
+.lesson-views [aria-pressed=true] { color: var(--acc); box-shadow: 0 1px var(--acc); }
+.dialog:has(.pack-preview) { width: min(580px, calc(100% - 24px)); max-height: calc(100dvh - 32px); overflow-wrap: anywhere; }
+.pack-preview select { max-width: 100%; }
+.pack-preview .twisty-host { height: clamp(150px, 26dvh, 240px); }
+.pack-preview ol { padding-left: 22px; line-height: 1.5; font-size: 14px; }
+.pack-preview li + li { margin-top: 6px; }
+.pack-preview .row { position: sticky; bottom: -24px; background: var(--bg); padding: 14px 0; }
+@media (max-width: 540px) {
+  .pack-preview .study-actions { margin: 8px auto; display: flex; }
+  .lesson-views { gap: 6px 12px; }
+}
+.pack-form { display: grid; gap: 12px; font-size: 14px; padding: 8px 0 20px; }
+.pack-form input[type=text], .pack-form select, .pack-form textarea { width: 100%; margin-top: 5px; }
+.pack-form button { justify-self: start; }
+.pack-form small { line-height: 1.5; }
+.pack-preview .row { flex-wrap: wrap; }
