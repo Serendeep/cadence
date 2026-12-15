@@ -108,6 +108,8 @@ In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply 
 
 In **Settings → Extensions**, choose All puzzles to set defaults, or one puzzle to override them. The metronome starts when you press Play below the timer. Target time compares the latest result with your goal. Custom average uses the last configured number of solves. Five-solve rounds group results in session order and show the average at the end of each group. These tools run on the standard timer.
 
+Browse [community lesson packs](https://github.com/Serendeep/cadence-extensions), download the raw JSON file and select **Settings → Extensions → Add pack**. Open Learn for the matching puzzle.
+
 Use **Download example** to make a lesson pack. Edit the JSON file, give it a new ID and title, set its event, then choose **Add pack**. The file may contain up to 32 lessons, with up to 10 steps of 500 characters each. Use lowercase letters, digits and hyphens for IDs, starting with a letter or digit. Titles may have up to 60 characters. Keep the file under 64 KB. Only the fields shown in the example are accepted. Each pack targets one of the event IDs in [events.ts](../src/lib/events.ts).
 
 Layouts, tools, lesson packs, progress and notes are stored locally outside solve backups and sync. Export individual packs from Extensions before clearing data.
