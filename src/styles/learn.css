@@ -9,3 +9,8 @@
 .notebook .textbtn, .quiz-options .btn { white-space: normal; overflow-wrap: anywhere; height: auto; }
 .quiz-options { display: grid; gap: 8px; margin-top: 12px; }
 .quiz-options .btn { padding: 10px; }
+
+.solve-guide { max-width: 68ch; line-height: 1.55; overflow-wrap: anywhere; }
+.solve-guide summary { cursor: pointer; font-weight: 500; }
+.solve-guide ol { padding-inline-start: 1.5rem; }
+.solve-guide p { margin: .25rem 0 1rem; }
