@@ -18,15 +18,24 @@ async function localPage() {
   return page
 }
 
-async function sample(name, settings) {
+async function sample(name, settings, loaded = false) {
   const external = !settings
   const page = external ? await browser.newPage() : await localPage()
   if (settings) await page.addInitScript((s) => localStorage.setItem('better-cstimer:settings', JSON.stringify(s)), settings)
+  if (loaded) await page.addInitScript(() => {
+    const packs = Array.from({ length: 32 }, (_, i) => ({
+      version: 1, id: 'pack-' + i, title: 'Pack ' + i, event: '333',
+      lessons: Array.from({ length: 16 }, (_, j) => ({ id: 'item-' + j, title: 'Chapter ' + j, steps: ['Trace the next edge.'] })),
+    }))
+    const enabled = { all: { previous: true, average: true, race: true, round: true, metric: true, cross: true, studio: true, competition: true } }
+    localStorage.setItem('cadence:workshop:1', JSON.stringify({ packs, enabled }))
+  })
   await page.goto(external ? 'https://cstimer.net/' : url, { waitUntil: 'domcontentloaded' })
   const selector = external ? '#lcd' : '.clock'
   await page.waitForSelector(selector)
   await wait(3000)
   if (!external) await page.waitForSelector('.widget-group .net')
+  if (loaded) await page.getByRole('button', { name: 'Plan cross' }).waitFor()
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Performance.enable')
   const metrics = async () => Object.fromEntries((await cdp.send('Performance.getMetrics')).metrics.map((m) => [m.name, m.value]))
@@ -179,6 +188,7 @@ try {
   await sample('Cadence', {})
   await sample('Cadence performance', { performanceMode: true })
   await sample('Cadence hidden', { timerUpdate: 'hidden' })
+  if (process.argv.includes('--large')) await sample('Cadence with 32 packs', {}, true)
   if (failures.length) throw Error(failures.join('\n'))
   console.log('Local budgets passed')
   if (process.argv.includes('--compare')) await sample('csTimer', null)

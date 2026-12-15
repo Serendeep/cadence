@@ -109,3 +109,5 @@ Run `npm run build` and then `npm run benchmark`. The benchmark starts a tempora
 - `npm run benchmark -- --large` seeds 100,000 synthetic solves in an isolated browser profile, measures the latest result and full history separately, and records five keyboard solves. It checks time from keydown to the clock DOM change, long tasks during solves and navigation to the first results table, progress chart and timer. It leaves your own sessions untouched.
 
 The clock benchmark takes the median of three 2.5-second samples in one running solve per mode. It reports display changes, main-thread task time and script time per second. Compare modes at the same display frequency. Browser scheduling, machine load and display refresh rate affect the numbers. DOM timings exclude physical keyboard latency, painting and display scanout.
+
+After a production build, run `node scripts/check-workflows.mjs` to test puzzle timing and restore learning progress and a theme in a fresh browser profile. Run `npm run benchmark -- --large --compare` for the large history, 32 installed packs and the optional online csTimer comparison. See [performance checks](insights-performance.md).

@@ -53,14 +53,16 @@ Automatic sync, backup, diagnostic uploads, notices and web update checks wait f
 
 ## Local run on December 15, 2026
 
-Chromium 158 on Linux showed the latest result in 280 ms and loaded the full history in 13,902 ms. Median keydown latency was 14.1 ms. The slowest keydown took 20.5 ms. The browser reported no long tasks during the five solves.
+With 100,000 synthetic solves in Chromium on Linux, the latest result appeared after 176 ms. Loading the entire history took 6.03 seconds. Across five solves the median time from keydown to the clock DOM update was 7.6 ms and the slowest was 15.1 ms. The browser reported no long tasks. This measurement excludes keyboard and display latency.
 
-Solves opened in 84 ms, Insights in 465 ms and the all-event chart in 387 ms. The practice link opened "Follow a pair". Returning to the timer took 34 ms.
+Solves opened in 28 ms, Insights in 328 ms and the all-session 3×3 chart in 82 ms. Returning to the timer took 12 ms.
 
 | Mode | Changes per second | Task ms per second | Script ms per second |
 | --- | ---: | ---: | ---: |
-| Live | 60 | 139 | 9 |
-| Performance | 10 | 28 | 2 |
+| Live | 60 | 91 | 7 |
+| Performance | 10 | 15 | 2 |
 | Hidden | 0 | 0 | 0 |
+| Live with 32 packs | 60 | 97 | 7 |
+| csTimer | 10 | 43 | 9 |
 
-All local checks passed. This run omitted the optional csTimer comparison.
+All local budgets passed. These numbers describe one run on one machine. Compare modes at the same refresh rate when judging CPU use.
