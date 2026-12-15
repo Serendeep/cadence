@@ -80,6 +80,24 @@ Verify that the tag points at the merged release commit and the workflow finishe
 | Linux | AppImage | installs itself |
 | Linux | `.deb` and `.pacman` | links to the release page, because the package manager owns the install |
 
+### Publish the Arch package
+
+After publishing the GitHub release, run the following from the repository root on x86_64 Arch Linux with `base-devel`, `git`, `github-cli`, `jq` and the package dependencies installed.
+
+```bash
+packaging/aur/release.sh
+```
+
+The script uses the latest public stable release. It reads the SHA-256 digest for the matching pacman asset from GitHub and lets makepkg verify it. Review the generated PKGBUILD, .SRCINFO and built package under `$XDG_CACHE_HOME/cadence-speedcubing-bin/<version>` (default cache root `~/.cache`). The AUR package uses its own executable name, `cadence-speedcubing`. It does not run the upstream installer scripts.
+
+For publishing, register the public half of a dedicated SSH key on the maintainer’s [AUR account](https://aur.archlinux.org/). Keep the private key local. The script defaults to `~/.ssh/cadence_aur`. Set `AUR_KEY` to use another identity. If the pinned host key changes, verify the replacement against the fingerprints on the AUR homepage before updating it.
+
+```bash
+packaging/aur/release.sh --publish
+```
+
+This rebuilds the package, clones the AUR repository and pushes only PKGBUILD and .SRCINFO to its master branch. An unchanged version is a no-op. For packaging changes to an existing version, review and increment pkgrel manually. AUR publishing is separate from Release Please and does not upload an SSH key to GitHub.
+
 ### Where desktop data lives
 
 The desktop app keeps its data in the `better-cstimer` folder under the system's app data directory when one exists. That way, installs from before the rename keep their solves.
