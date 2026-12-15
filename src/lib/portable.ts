@@ -1,3 +1,4 @@
+import { validateLayout } from './layouts'
 import { EVENTS } from './events'
 import { isObj, solveKey } from './importExport'
 import type { Solve } from './types'
@@ -47,11 +48,10 @@ export async function validatePortable(value: unknown): Promise<Portable> {
   check(integer(p.bpm, 30, 240) && integer(p.seconds, 1, 3600) && integer(p.average, 3, 1000))
   check(isObj(p.layouts) && isObj(p.enabled) && Array.isArray(p.packs))
   for (const [key, layout] of Object.entries(p.layouts)) {
-    const [event, screen, extra] = key.split(':')
-    check(events.has(event) && ['wide', 'compact'].includes(screen) && extra === undefined)
-    check(isObj(layout) && integer(layout.recent, 0, 12) && typeof layout.swap === 'boolean' &&
-      typeof layout.averages === 'boolean' && typeof layout.trend === 'boolean' &&
-      (layout.preview === undefined || typeof layout.preview === 'boolean'))
+    const [event, screen, variant, extra] = key.split(':')
+    check(events.has(event) && ['wide', 'compact'].includes(screen) && extra === undefined &&
+      (variant === undefined || variant === 'smart'))
+    validateLayout(layout)
   }
   for (const [event, flags] of Object.entries(p.enabled)) {
     check((event === 'all' || events.has(event)) && isObj(flags))

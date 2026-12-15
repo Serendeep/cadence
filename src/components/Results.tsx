@@ -1,3 +1,4 @@
+import { useSettings } from '../lib/settings'
 import { Accuracy, BlindTimes } from './PuzzleResults'
 import { isBlind } from '../lib/events'
 import { memo } from 'react'
@@ -7,7 +8,7 @@ import { removeSolveWithUndo } from '../lib/solveActions'
 import type { SessionStats } from '../lib/stats'
 import { DNF, formatMs, solveValue } from '../lib/time'
 import type { Penalty, Solve } from '../lib/types'
-import { AnimatedTime, PhaseBar } from './Bits'
+import { PhaseBar } from './Bits'
 import { TrashIcon } from './icons'
 
 const PENALTIES: { value: Penalty; label: string }[] = [
@@ -35,13 +36,13 @@ function Delta({ last, stats }: { last: Solve; stats: SessionStats }) {
 interface ResultsProps {
   solves: Solve[]
   stats: SessionStats
-  decimals: 2 | 3
   /** Hide the per-solve controls, e.g. while the next solve is in progress */
   compact?: boolean
   personalBest: boolean
 }
 
-export const Results = memo(function Results({ solves, stats, decimals, compact, personalBest }: ResultsProps) {
+export const Results = memo(function Results({ solves, stats, compact, personalBest }: ResultsProps) {
+  const { decimals } = useSettings()
   const last = solves[solves.length - 1]
   return (
     <div className="results">
@@ -53,19 +54,6 @@ export const Results = memo(function Results({ solves, stats, decimals, compact,
           </motion.div>
         )}
       </AnimatePresence>
-      <div className="statrow">
-        {stats.current[5] != null && (
-          <div className="stat-pair">
-            <div className="stat">ao5<b><AnimatedTime value={stats.current[5]} decimals={decimals} /></b></div>
-            {stats.current[12] != null && <div className="stat">ao12<b><AnimatedTime value={stats.current[12]} decimals={decimals} /></b></div>}
-          </div>
-        )}
-        <div className="stat-pair">
-          <div className="stat">best<b><AnimatedTime value={stats.best} decimals={decimals} /></b></div>
-          <div className="stat quiet">mean<b><AnimatedTime value={stats.mean} decimals={decimals} /></b></div>
-        </div>
-        <div className="stat quiet count">solves<b className="num">{stats.count}</b></div>
-      </div>
       {last && !compact && <LastSolveControls personalBest={personalBest} last={last} stats={stats} />}
     </div>
   )

@@ -1,3 +1,4 @@
+import type { Layout, Screen } from './layouts'
 import { useState, useSyncExternalStore } from 'react'
 import { EVENTS } from './events'
 import { toast } from './toast'
@@ -18,16 +19,7 @@ export function recordAttempt(review: Review, clean: boolean, now: number): Revi
 
 export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds' }
 export type Tool = keyof typeof tools
-export type Layout = { recent: number; trend: boolean; averages: boolean; swap: boolean; preview?: boolean }
-export type Screen = 'wide' | 'compact'
-export const presets: Record<string, Layout> = {
-  Minimal: { recent: 0, averages: false, trend: false, swap: false, preview: false },
-  Balanced: { recent: 10, averages: true, trend: true, swap: false },
-  Detailed: { recent: 12, averages: true, trend: true, swap: false, preview: true },
-}
-export function defaultLayout(screen: Screen): Layout {
-  return screen === 'wide' ? presets.Balanced : { ...presets.Balanced, recent: 0, trend: false, preview: false }
-}
+export { defaultLayout, presets, validateLayout, type Screen, type Layout } from './layouts'
 const query = '(min-width: 1200px) and (min-height: 700px)'
 const watch = (notify: () => void) => {
   const media = matchMedia(query)
