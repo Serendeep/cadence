@@ -1,3 +1,4 @@
+import { solveGuides } from './solveGuides'
 import { expect, it } from 'vitest'
 import { puzzles } from 'cubing/puzzles'
 import { EVENTS, twistyPuzzle } from './events'
@@ -65,4 +66,8 @@ for (const event of ['444bf', '555bf']) it('isolates centre and wing cycles on '
       else expect(data).toEqual(solved.patternData[name])
     }
   }
+})
+
+it('includes a solving walkthrough for each standard event', () => {
+  for (const { id } of EVENTS) expect(solveGuides[id]?.length, id).toBeGreaterThan(1)
 })
