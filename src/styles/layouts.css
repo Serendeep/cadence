@@ -1,0 +1,68 @@
+.layout-board {
+  display: grid;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--surface);
+  border-radius: var(--r);
+  text-align: center;
+}
+.layout-board.sides { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+.layout-board > div { display: grid; gap: 6px; justify-items: center; }
+.layout-board b { font-size: clamp(20px, 4vw, 36px); }
+.layout-board button {
+  width: 82%;
+  padding: 9px 4px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: var(--bg);
+  font-size: 13px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.layout-board button.large { width: 100%; padding-block: 16px; }
+.layout-board button[aria-pressed=true] { border-color: var(--acc); }
+.layout-board [data-over=true] { outline: 2px dashed var(--fg); }
+.layout-board small { display: block; color: var(--dim); font-size: 12px; }
+.layout-transfer { margin-block: 16px; }
+.layout-transfer summary { cursor: pointer; margin-bottom: 12px; }
+.layout-transfer textarea { width: 100%; margin-block: 12px; font: 13px var(--mono); }
+@media (max-width: 520px) {
+  .layout-board.sides { padding: 8px; gap: 4px; }
+  .layout-board button { width: 94%; font-size: 12px; }
+}
+
+.side.widget-group {
+  display: grid;
+  gap: 14px;
+  justify-items: center;
+  overflow: auto;
+  max-height: 48vh;
+  width: 220px;
+}
+.side.widget-group:has(.large) { width: 270px; }
+.stage:has(.widget-group .large) { --timer-width: calc(100cqi - 560px); }
+.side.widget-group.below {
+  grid-column: 1 / -1;
+  position: static;
+  transform: none;
+  width: min(100%, 560px);
+  max-height: none;
+  margin: 14px auto 0;
+  text-align: center;
+}
+.widget-group[inert] { visibility: hidden; }
+.widget-group:not(:has(section:not(:empty))) { display: none; }
+.widget-group section:empty { display: none; }
+.widget-group section { min-width: 0; width: min(100%, 210px); }
+.widget-group section.large { width: 100%; font-size: 16px; }
+.widget-group .large :is(li, td, .timer-tools) { font-size: 17px; }
+.widget-group .net { width: fit-content; margin: auto; }
+.widget-group .twisty-host { width: 100%; margin: auto; }
+.widget-group .large .twisty-host { height: 190px; }
+.widget-group .timer-tools, .widget-group .sidefoot { margin-top: 0; }
+.widget-group .sidefoot { gap: 6px 12px; justify-content: center; }
+.widget-group.below ol { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 12px; }
+.widget-group.below li { gap: 4px; }
+.widget-group.below .idx { width: auto; }

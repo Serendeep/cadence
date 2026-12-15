@@ -19,6 +19,9 @@ import { Twisty, type TwistyHandle } from '../components/Cube'
 import { DrillBanner } from '../components/DrillBanner'
 import { PhaseBar } from '../components/Bits'
 import { LastSolveControls } from '../components/Results'
+import { TimerWidgets } from '../components/TimerSides'
+import { defaultLayout, layoutKey } from '../lib/layouts'
+import { useScreen, useWorkshop } from '../lib/workshop'
 import { TimerDigits } from '../components/TimerDigits'
 import { TimerConfigBar } from '../components/TimerConfigBar'
 import { ScrambleLine } from '../components/ScrambleLine'
@@ -37,6 +40,9 @@ function cfopProgress(cube: CubeState): number {
 
 export function LabView({ data, settings, personalBest, drill, scramble, scrambleError, onNewScramble, onPrevious, save }: TimerViewProps) {
   const devices = useDevices()
+  const screen = useScreen()
+  const { layouts } = useWorkshop()
+  const layout = layouts[layoutKey(data.session?.event ?? '333', screen, true)] ?? defaultLayout(screen, true)
   const [tracker, setTrackerState] = useState<Tracker | null>(null)
   const [now, setNow] = useState(0)
   const [completed, setCompleted] = useState<{ previousId: number | undefined; solve: Solve } | null>(null)
@@ -296,8 +302,6 @@ export function LabView({ data, settings, personalBest, drill, scramble, scrambl
           <div>tps<b>{tps ? tps.toFixed(2) : '—'}</b></div>
           <div>moves<b>{solving ? moves.length : last?.moves?.length ?? '—'}</b></div>
           {settings.trackRotations && (hasGyro || shownRotations != null) && <div>rotations<b>{shownRotations ?? '—'}</b></div>}
-          <div>ao5<b>{formatMs(data.stats.current[5])}</b></div>
-          <div>ao12<b>{formatMs(data.stats.current[12])}</b></div>
         </div>
 
         {lastSplits && (
@@ -345,7 +349,10 @@ export function LabView({ data, settings, personalBest, drill, scramble, scrambl
         )}
       </div>
 
-      {!solving && data.solves.length > 0 && (
+      <TimerWidgets layout={layout} busy={busy} scramble={scramble}
+        session={data.session} solves={data.solves} values={data.values} stats={data.stats} decimals={settings.decimals} />
+
+      {!busy && data.solves.length > 0 && (
         <div style={{ gridColumn: '1 / -1' }}>
           <ScrambleLine scramble={scramble} scrambleError={scrambleError} onNewScramble={onNewScramble} onPrevious={onPrevious} showText={tracker?.phase !== 'scrambling'} />
           {savedLast && <LastSolveControls personalBest={personalBest} last={savedLast} stats={data.stats} />}

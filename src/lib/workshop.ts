@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState, useSyncExternalStore } from 'react'
+import type { Layout, Screen } from './layouts'
 import { EVENTS } from './events'
 import { toast } from './toast'
 import type { Pack } from './lessons'
@@ -24,16 +25,7 @@ export function recordAttempt(review: Review, clean: boolean, now: number): Revi
 
 export const tools = { beat: 'Metronome', race: 'Target time', average: 'Custom average', round: 'Five-solve rounds' }
 export type Tool = keyof typeof tools
-export type Layout = { recent: number; trend: boolean; averages: boolean; swap: boolean; preview?: boolean }
-export type Screen = 'wide' | 'compact'
-export const presets: Record<string, Layout> = {
-  Minimal: { recent: 0, averages: false, trend: false, swap: false, preview: false },
-  Balanced: { recent: 10, averages: true, trend: true, swap: false },
-  Detailed: { recent: 12, averages: true, trend: true, swap: false, preview: true },
-}
-export function defaultLayout(screen: Screen): Layout {
-  return screen === 'wide' ? presets.Balanced : { ...presets.Balanced, recent: 0, trend: false, preview: false }
-}
+export { defaultLayout, presets, validateLayout, type Screen, type Layout } from './layouts'
 const query = '(min-width: 1200px) and (min-height: 700px)'
 const watch = (notify: () => void) => {
   const media = matchMedia(query)
@@ -80,8 +72,15 @@ export function clearWorkshop() {
   localStorage.removeItem(key)
   for (const event of EVENTS) localStorage.removeItem('cadence:reviews:' + event.id)
 }
-export const useWorkshop = () => useSyncExternalStore(subscribe, () =>
-  preferences ??= read<Preferences>(key, defaults))
+export const getWorkshop = () => preferences ??= read<Preferences>(key, defaults)
+export const useWorkshop = () => useSyncExternalStore(subscribe, getWorkshop)
+
+// Restores must surface storage errors before publishing the new preferences.
+export function replaceWorkshop(next: Preferences) {
+  localStorage.setItem(key, JSON.stringify(next))
+  preferences = next
+  listeners.forEach(fn => fn())
+}
 export function configure(change: Partial<Preferences>) {
   preferences = { ...preferences, ...change }
   write(key, preferences)
