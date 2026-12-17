@@ -42,3 +42,14 @@ for (const { id } of EVENTS) it('offers distinct quiz positions and avoids immed
   expect(options).toContain(answer)
   expect(new Set(options.map(l => l.alg)).size).toBe(3)
 })
+
+it('prioritises missed cases without repeating positions within a quiz', () => {
+  const pool = items.filter(l => l.alg).slice(0, 3)
+  const [a, b, c] = pool
+  const reviews = { [a.id]: { recognition: [false] }, [b.id]: { recognition: [false, true] } }
+  expect(question(pool, undefined, reviews).answer.id).toBe(a.id)
+  expect(question(pool, a.id, reviews, [a.id]).answer.id).toBe(b.id)
+  expect(question(pool, b.id, reviews, [a.id, b.id]).answer.id).toBe(c.id)
+  reviews[a.id].recognition.push(true, true)
+  expect(question(pool, b.id, reviews).answer.id).toBe(c.id)
+})

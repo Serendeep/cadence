@@ -56,9 +56,14 @@ Each `cadence:reviews:<event>` key contains a JSON object indexed by lesson ID. 
 | `opened` | number | Unix milliseconds when the chapter opened. The latest available chapter resumes unless a link selects another. |
 | `step` | number | Zero-based step index. The step count opens practice. |
 | `attempts` | boolean[] | Up to three results in the current set. True means clean. |
+| `recognition` | boolean[] | The last five recognition answers for this case, oldest first. |
 | `completed` | boolean | The learner has finished a set. Old entries use a positive streak when this field is absent. |
 | `variants` | string[] | Personal move sequences, each up to 1,024 characters and 100 moves. |
 | `collections` | string[] | Collection names, each up to 40 characters. |
+
+## Recognition practice
+
+Choose **Recognition quiz** for five questions. Cadence prioritises recent misses and avoids repeating a case until it runs out of fresh positions. A miss stays in rotation until two correct answers. Recognition results stay separate from timed solves and lesson completion. At the end, review individual missed positions. For OLL and PLL, **Time missed cases** starts a drill using only the cases you missed, in a separate drill session.
 
 ## Method references
 

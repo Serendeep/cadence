@@ -165,7 +165,8 @@ function Chapters({ event, solve, retries, reviews, update }: ReturnType<typeof 
         <span>{group.name} · Chapter {group.items.indexOf(item) + 1} of {group.items.length}</span>
         <button className="textbtn" onClick={() => setQuiz(!quiz)}>{quiz ? 'Back to lesson' : 'Recognition quiz'}</button>
       </div>
-      {quiz ? <RecognitionQuiz event={event} items={pool} names={cases} open={open} /> : <>
+      {quiz ? <RecognitionQuiz event={event} items={pool} names={cases} open={open} reviews={reviews} update={update}
+        train={caseKind ? ids => practise(event, caseKind, ids.map(id => id.slice(3))) : undefined} /> : <>
       <LessonView collections={collections} key={item.id} item={item} event={event} review={review} scramble={replay?.scramble}
         change={r => { update(item.id, r); setNow(Date.now()) }} next={next && next !== item ? () => open(next.id) : undefined} />
       {cube && <details className="practice-links"><summary>Timed practice</summary>

@@ -39,9 +39,17 @@ function shuffled<T>(items: T[]) {
 }
 
 // Built-in cases have inverse setups. Imported positions can have arbitrary end states.
-export function question(items: Lesson[], previous?: string) {
+export function question(items: Lesson[], previous?: string, reviews: Record<string, Review> = {}, seen: string[] = []) {
   const unique = [...new Map(items.filter(l => l.alg).map(l => [l.alg, l])).values()]
-  const answer = shuffled(unique.filter(l => l.id !== previous))[0]
+  const choices = unique.filter(l => l.id !== previous)
+  const fresh = choices.filter(l => !seen.includes(l.id))
+  const priority = (l: Lesson) => {
+    const history = reviews[l.id]?.recognition ?? []
+    if (!history.length) return 1
+    if (!history.at(-1)) return 3
+    return history.slice(-2).every(Boolean) ? 0 : 2
+  }
+  const answer = shuffled(fresh.length ? fresh : choices).sort((a, b) => priority(b) - priority(a))[0]
   const others = shuffled(unique.filter(l => l !== answer)).slice(0, 2)
   const offset = /^(OLL|PLL)/.test(answer.id) ? shuffled(['', 'U', "U'", 'U2'])[0] : ''
   const setup = [startingMoves(answer), offset].filter(Boolean).join(' ')

@@ -12,6 +12,7 @@ export interface Review {
   opened?: number
   completed?: boolean
   attempts?: boolean[]
+  recognition?: boolean[]
   variants?: string[]
   collections?: string[]
   note?: string
