@@ -258,6 +258,27 @@ async function savedLibrary() {
   await page.close()
 }
 
+async function missedCases() {
+  const page = await profile(390)
+  await page.goto(url + 'timer')
+  await page.waitForSelector('.firstrun')
+  await page.evaluate(() => localStorage.setItem('cadence:reviews:333', JSON.stringify({ PLLT: { recognition: [false] } })))
+  await page.goto(url + 'learn?event=333&lesson=PLLT')
+  await button(page, 'Recognition quiz').click()
+  const wrong = page.locator('.quiz-options button').filter({ hasNotText: 'PLL T' })
+  for (let i = 0; i < 5; i++) {
+    await wrong.first().click()
+    if (i < 4) await button(page, 'Next question').click()
+  }
+  const missed = await page.evaluate(() => Object.entries(JSON.parse(localStorage.getItem('cadence:reviews:333')))
+    .filter(([, review]) => review.recognition?.at(-1) === false).map(([id]) => id.slice(3)).sort())
+  assert.ok(missed.includes('T'))
+  await button(page, 'Time missed cases · ' + missed.length).click()
+  await page.waitForSelector('.drill-banner')
+  assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('better-cstimer:settings')).drill.cases.sort()), missed)
+  await page.close()
+}
+
 async function themeEditor() {
   const page = await profile(320)
   await page.goto(url + 'settings/appearance')
@@ -365,6 +386,7 @@ async function linkedExtension() {
 }
 
 try {
+  await missedCases()
   await themeEditor()
   await discovery()
   await savedLibrary()
