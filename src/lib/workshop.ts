@@ -1,3 +1,4 @@
+import type { PairResult } from './practiceSets'
 import { themeIssue } from './themes'
 import type { LibrarySource } from './libraries'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
@@ -13,6 +14,8 @@ export interface Review {
   completed?: boolean
   attempts?: boolean[]
   recognition?: boolean[]
+  letters?: string
+  pairResults?: PairResult[]
   variants?: string[]
   collections?: string[]
   note?: string

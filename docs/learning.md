@@ -57,6 +57,8 @@ Each `cadence:reviews:<event>` key contains a JSON object indexed by lesson ID. 
 | `step` | number | Zero-based step index. The step count opens practice. |
 | `attempts` | boolean[] | Up to three results in the current set. True means clean. |
 | `recognition` | boolean[] | The last five recognition answers for this case, oldest first. |
+| `letters` | string | 24 distinct uppercase letters for a blindfold sticker scheme. |
+| `pairResults` | array | Last 10 attempts per pair with recognition and execution in milliseconds and a clean flag. |
 | `completed` | boolean | The learner has finished a set. Old entries use a positive streak when this field is absent. |
 | `variants` | string[] | Personal move sequences, each up to 1,024 characters and 100 moves. |
 | `collections` | string[] | Collection names, each up to 40 characters. |
@@ -64,6 +66,22 @@ Each `cadence:reviews:<event>` key contains a JSON object indexed by lesson ID. 
 ## Recognition practice
 
 Choose **Recognition quiz** for five questions. Cadence prioritises recent misses and avoids repeating a case until it runs out of fresh positions. A miss stays in rotation until two correct answers. Recognition results stay separate from timed solves and lesson completion. At the end, review individual missed positions. For OLL and PLL, **Time missed cases** starts a drill using only the cases you missed, in a separate drill session.
+
+## F2L pair practice
+
+Choose **F2L pair practice** on 3×3 or one-handed. Start solved, white up and green facing you. Apply the setup, then choose **Start recognition**. Press **Recognised** when you know the insertion. Finish with **Inserted** or **Missed**. Space activates the focused button. Both splits include the time you take to press the button.
+
+The six setups cover left and right insertions with three other slots solved. Replay the solution after an attempt or repeat the same setup from solved. Each case keeps the last ten attempts. Misses count toward accuracy and only clean attempts contribute to the two averages.
+
+## Blindfold memo
+
+Choose **Blindfold memo** for corners on 3×3, 4×4 or 5×5 blindfolded. The 3×3 also has edges. These are sticker recall drills. They do not trace a scramble or cover wings and centres.
+
+Use A–X or save 24 distinct letters for each puzzle and piece type. Enter four letters per face in U, L, F, R, B, D order. Read clockwise from the top left corner or top edge. Check the net before saving.
+
+Choose 2, 4, 6 or 8 stickers. Advance one at a time and type the letters in order. Spaces between pairs are optional. Cadence scores each position and keeps the last five whole-sequence results at each length.
+
+Both exercises save locally with Learn progress and travel in a JSON backup. They leave session averages unchanged.
 
 ## Method references
 
