@@ -36,7 +36,7 @@ async function practice(pack: PuzzlePack) {
 
 export function ExtensionLibrary({ event, source }: { event: string; source: string }) {
   const [image, setImage] = useState<{ title: string; url: string }>()
-  const [search, setSearch] = useState('')
+  const [search, setSearch] = useState(() => new URLSearchParams(location.hash.split('?')[1]).get('search') ?? '')
   const p = useWorkshop()
   const selectedTheme = event === 'all' ? p.themePack : p.themes?.[event]
   function toggleTheme(id: string) {
