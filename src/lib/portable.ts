@@ -103,6 +103,9 @@ export async function validatePortable(value: unknown): Promise<Portable> {
       check(r.note === undefined || (typeof r.note === 'string' && r.note.length <= 2000))
       check(r.saved === undefined || typeof r.saved === 'boolean')
       check(r.completed === undefined || typeof r.completed === 'boolean')
+      if (r.letters !== undefined) check((await import('./practiceSets')).validLetters(r.letters))
+      check(r.pairResults === undefined || (Array.isArray(r.pairResults) && r.pairResults.length <= 10 &&
+        r.pairResults.every(item => isObj(item) && integer(item.recognition, 0) && integer(item.execution, 0) && typeof item.clean === 'boolean')))
       check(r.recognition === undefined || (Array.isArray(r.recognition) && r.recognition.length <= 5 &&
         r.recognition.every(item => typeof item === 'boolean')))
       check(r.attempts === undefined || (Array.isArray(r.attempts) && r.attempts.length <= 3 &&

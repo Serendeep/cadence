@@ -98,6 +98,8 @@ Insights describes the current session, or every session of the same event with 
 
 Choose a puzzle in Learn to explore it without switching your timing session. On a phone, use **Browse lessons** to open the list. The [learning guide](learning.md) explains how to follow a method, practise recognition and save personal algorithms. The 3×3 and one-handed libraries also contain 57 OLL cases and 21 PLL cases.
 
+Choose **F2L pair practice** on 3×3 or one-handed to time recognition and insertion separately. For blindfolded events, **Blindfold memo** lets you practise sticker recall with your own letter scheme. Both work without a smart cube and keep practice results separate from solve averages.
+
 Use the arrows for one move at a time, or Play for the whole sequence. Reset returns to the example position. Hide moves to test recognition. At the end of the steps, rate three attempts. A miss schedules another review in ten minutes. Each consecutive clean attempt doubles the review interval from one day up to 30 days. Open **Due** to find reviews.
 
 **Save** bookmarks a lesson. Use **Notes** for a reminder. To revisit a particular scramble, open its solve and choose **Practise this scramble**. Saved or practised scrambles are available under Previous scrambles while the original solve exists.

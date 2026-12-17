@@ -144,3 +144,21 @@ it('restores saved libraries offline and rejects unsafe catalogue links', async 
   backup.preferences.libraries = [{ ...sub, url: 'file:///tmp/library.json' }]
   await expect(validatePortable(backup)).rejects.toThrow()
 })
+
+it('restores practice splits and letter schemes and rejects corrupt practice history', async () => {
+  const attempt = { recognition: 520, execution: 900, clean: true }
+  const pairs = { 'pair-0': { pairResults: [attempt] } }
+  const memo = { 'memo-edges': { letters: 'XWVUTSRQPONMLKJIHGFEDCBA' } }
+  stored.set(reviews, JSON.stringify(pairs))
+  stored.set(reviews + 'bf', JSON.stringify(memo))
+  const backup = snapshot([])
+  stored.clear()
+  restorePortable(await validatePortable(backup), [])
+  expect(snapshot([]).reviews).toEqual({ '333': pairs, '333bf': memo })
+  backup.reviews['333']['pair-0'].pairResults = Array(11).fill(attempt)
+  await expect(validatePortable(backup)).rejects.toThrow()
+  backup.reviews['333'] = pairs
+  backup.reviews['333bf']['memo-edges'].letters = 'A'.repeat(24)
+  await expect(validatePortable(backup)).rejects.toThrow()
+  stored.delete(reviews + 'bf')
+})

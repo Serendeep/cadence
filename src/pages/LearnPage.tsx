@@ -1,11 +1,11 @@
 import { parseSolution, solutionLimit } from '../lib/puzzleTiming'
-import { useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { db } from '../lib/db'
 import { formatSolve } from '../lib/time'
 import { LessonPlayer } from '../components/LessonPlayer'
 import { useSessionData } from '../hooks/useSessionData'
-import { eventById } from '../lib/events'
+import { eventById, isBlind } from '../lib/events'
 import { solveGuides } from '../lib/solveGuides'
 import { curriculum } from '../lib/curriculum'
 import { lessonStep, resume } from '../lib/study'
@@ -19,6 +19,8 @@ import { recordAttempt, useReviews, usePuzzleChoices, useLessonPacks, type Revie
 import { toast } from '../lib/toast'
 import { DRILL_KINDS, type DrillKind, type Solve } from '../lib/types'
 import '../styles/learn.css'
+
+const PracticeSets = lazy(() => import('../components/PracticeSets'))
 
 function practise(event: string, kind: DrillKind, cases: string[] | null = null) {
   void startDrill(kind, event, cases).then(() => location.assign('#/timer'), () => toast('Could not start practice.'))
@@ -36,16 +38,23 @@ export default function LearnPage() {
   const choice = query.get('event')
   const event = eventById(choice ?? data.session?.event ?? '333')
   const choices = usePuzzleChoices(event.id)
+  const mode = isBlind(event.id) ? 'memo' : ['333', '333oh'].includes(event.id) ? 'pairs' : undefined
+  const practice = mode && query.get('practice') === mode
   const solveId = Number(query.get('solve'))
   const solve = solveId ? data.solves.find(s => s.id === solveId && s.event === event.id) : undefined
   return <div className="page learn">
     <div className="pagehead">
       <h1>Learn</h1>
+      {mode && !practice && <a className="textbtn" href={'#/learn?event=' + event.id + '&practice=' + mode}>
+        {mode === 'pairs' ? 'F2L pair practice' : 'Blindfold memo'}
+      </a>}
       <select aria-label="Learning puzzle" value={event.id} onChange={e => location.assign('#/learn?event=' + e.target.value)}>
         {choices.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
       </select>
     </div>
-    {!data.loading && <Library key={event.id + hash} event={event.id} solve={solve} />}
+    {practice ? <Suspense fallback={<p role="status">Loading practice…</p>}>
+      <PracticeSets event={event.id} mode={mode} key={event.id} />
+    </Suspense> : !data.loading && <Library key={event.id + hash} event={event.id} solve={solve} />}
   </div>
 }
 

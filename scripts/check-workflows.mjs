@@ -258,6 +258,56 @@ async function savedLibrary() {
   await page.close()
 }
 
+async function practiceSets() {
+  const page = await profile(320)
+  await page.goto(url + 'learn?event=333')
+  await page.getByRole('link', { name: 'F2L pair practice' }).click()
+  await button(page, 'Start recognition').click()
+  await page.keyboard.press('Space')
+  await button(page, 'Inserted').click()
+  await button(page, 'Repeat case').click()
+  await button(page, 'Start recognition').click()
+  await button(page, 'Recognised').click()
+  await button(page, 'Missed').click()
+  await page.getByText('1 of 2 clean on this case.', { exact: false }).waitFor()
+  await page.reload()
+  assert.deepEqual(await page.evaluate(() => Object.values(JSON.parse(localStorage['cadence:reviews:333']))
+    .flatMap(review => review.pairResults?.map(r => r.clean) ?? [])), [true, false])
+
+  await page.goto(url + 'learn?event=333bf')
+  await page.getByRole('link', { name: 'Blindfold memo' }).click()
+  await button(page, 'Edges').click()
+  const scheme = 'XWVUTSRQPONMLKJIHGFEDCBA'
+  const field = page.getByLabel('Letter scheme', { exact: false })
+  await field.fill('AAAA')
+  assert.ok(await button(page, 'Start memo').isDisabled())
+  await field.fill(scheme)
+  await button(page, 'Save scheme').click()
+  await page.reload()
+  await button(page, 'Edges').click()
+  assert.equal(await field.inputValue(), scheme)
+  assert.ok(await page.locator('main').evaluate(el => el.scrollWidth <= innerWidth))
+  await page.getByLabel('Memo length').selectOption('2')
+  await button(page, 'Start memo').click()
+  const letters = []
+  for (const action of ['Next sticker', 'Recall letters']) {
+    const target = await page.locator('.memo-face .target').evaluate(el => {
+      const face = el.parentElement
+      const slot = [1, 5, 7, 3].indexOf([...face.children].indexOf(el))
+      return [...face.parentElement.children].indexOf(face) * 4 + slot
+    })
+    letters.push(scheme[target])
+    await button(page, action).click()
+  }
+  await page.getByLabel('Your letters').fill(letters.join(' ').toLowerCase())
+  await button(page, 'Check recall').click()
+  await page.getByText('2 of 2 letters correct').waitFor()
+  await page.goto(url + 'learn?event=444bf&practice=memo')
+  await page.getByText('Read the corners', { exact: false }).waitFor()
+  assert.equal(await button(page, 'Edges').count(), 0)
+  await page.close()
+}
+
 async function missedCases() {
   const page = await profile(390)
   await page.goto(url + 'timer')
@@ -386,6 +436,7 @@ async function linkedExtension() {
 }
 
 try {
+  await practiceSets()
   await missedCases()
   await themeEditor()
   await discovery()
