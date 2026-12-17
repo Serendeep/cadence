@@ -102,6 +102,14 @@ Use the arrows for one move at a time, or Play for the whole sequence. Reset ret
 
 **Save** bookmarks a lesson. Use **Notes** for a reminder. To revisit a particular scramble, open its solve and choose **Practise this scramble**. Saved or practised scrambles are available under Previous scrambles while the original solve exists.
 
+### Editing a theme
+
+Go to **Settings → Appearance → Edit theme**. Start with a preset or an installed theme. Change the colours and check the sample timer. **Preview across settings** temporarily applies valid changes. **Cancel** or leaving Appearance restores the previous look.
+
+Expand **Timer and 3×3 sticker colours** to adjust font, size, weight and the six colours of the flat cube net. The animated puzzle viewer uses its own colours. Timer size stays within the available width.
+
+Choose one puzzle or all puzzles. A puzzle-specific choice takes precedence. **Update theme** changes every puzzle that uses that theme. Use **Save a copy** for an independent version. **Export JSON** shares the design without solve history. Import it under **Extensions → Add or share**. Saved custom themes travel in full backups. Choose the System swatch to follow the device's light or dark setting.
+
 ### Layout and extensions
 
 In **Settings → Layout**, choose a puzzle and screen size. Wide layouts apply from 1200 × 700 pixels. Compact layouts place extra information below the time. Minimal hides optional panels, Balanced restores the default layout, and Detailed adds more recent results. The smart cube view has its own layout.

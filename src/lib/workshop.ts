@@ -1,3 +1,4 @@
+import { themeIssue } from './themes'
 import type { LibrarySource } from './libraries'
 import { useCallback, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { validateLayout, type Layout, type Screen } from './layouts'
@@ -101,7 +102,7 @@ export function readWorkshop(): Preferences {
   const packs = Array.isArray(p.packs) ? p.packs.filter(pack => slug(pack?.id) && Array.isArray(pack.lessons) &&
     pack.lessons.length && pack.lessons.every(l => l && Array.isArray(l.steps))) : []
   const extras = Array.isArray(p.extras) ? p.extras.filter(x => slug(x?.id) && (x.kind === 'theme'
-    ? typeof x.accent === 'string' && /^#[0-9a-f]{6}$/i.test(x.accent) && ['graphite', 'paper'].includes(x.base)
+    ? !themeIssue(x)
     : x.kind === 'puzzle' && (x.generator === true || Array.isArray(x.scrambles) && x.scrambles.length))) : []
   const installed = (id: string) => packs.some(pack => pack.id === id)
   const theme = (id?: string) => extras.some(x => x.kind === 'theme' && x.id === id)

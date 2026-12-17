@@ -258,6 +258,46 @@ async function savedLibrary() {
   await page.close()
 }
 
+async function themeEditor() {
+  const page = await profile(320)
+  await page.goto(url + 'settings/appearance')
+  await button(page, 'Edit theme').click()
+  const editor = page.locator('.theme-editor')
+  for (const preset of await editor.locator('.theme-presets button').all()) {
+    await preset.click()
+    assert.ok(await button(editor, 'Save theme').isEnabled(), await preset.innerText())
+  }
+  await button(editor, 'OLED').click()
+  await page.getByLabel('Preview across settings').check()
+  const preview = () => page.locator('body').evaluate(el => el.style.getPropertyValue('--bg'))
+  assert.equal(await preview(), '#000000')
+  await page.waitForFunction(() => getComputedStyle(document.body).backgroundColor === 'rgb(0, 0, 0)')
+  await button(editor, 'Cancel').click()
+  assert.equal(await preview(), '')
+  await button(page, 'Edit theme').click()
+  await button(editor, 'Mocha').click()
+  await editor.locator('summary').click()
+  await page.getByLabel('Timer font').selectOption('Mono')
+  await page.getByLabel('Theme name').fill('Evening')
+  await page.getByLabel('Apply to').selectOption('333')
+  assert.ok(await page.locator('main').evaluate(el => el.scrollWidth <= innerWidth))
+  await button(editor, 'Save theme').click()
+  await page.reload()
+  await button(page, 'Edit theme').click()
+  await button(editor, 'Export JSON').waitFor()
+  assert.equal(await page.getByLabel('Theme name').inputValue(), 'Evening')
+  const download = page.waitForEvent('download')
+  await button(editor, 'Export JSON').click()
+  const { readFile } = await import('node:fs/promises')
+  const pack = JSON.parse(await readFile(await (await download).path(), 'utf8'))
+  assert.equal(pack.design.font, 'Mono')
+  await page.getByLabel('Theme name').fill('Copy')
+  await button(editor, 'Save a copy').click()
+  await page.goto(url + 'extensions/library')
+  for (const title of ['Evening', 'Copy']) await page.locator('.extension-row').filter({ hasText: title }).first().waitFor()
+  await page.close()
+}
+
 async function discovery() {
   const page = await profile(390)
   const base = server.resolvedUrls.local[0]
@@ -325,6 +365,7 @@ async function linkedExtension() {
 }
 
 try {
+  await themeEditor()
   await discovery()
   await savedLibrary()
   await publicGuides()

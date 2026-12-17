@@ -202,7 +202,7 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
 }
 .compact .stage, .stage > .clock { touch-action: none; }
 .bigtime {
-  font-weight: 500; white-space: nowrap; line-height: 1; letter-spacing: -0.045em;
+  font-family: var(--timer-font, var(--sans)); font-weight: var(--timer-weight, 500); white-space: nowrap; line-height: 1; letter-spacing: -0.045em;
   font-variant-numeric: tabular-nums; transition: color 0.18s linear; will-change: transform;
 }
 .bigtime.hold { color: var(--hold); }
@@ -308,7 +308,7 @@ textarea { width: 100%; resize: vertical; min-height: 72px; }
 .lab .labside { align-self: center; }
 .lab .status { min-height: 1.5em; font-size: 13px; color: var(--dim); }
 /* same face as the timer page's .bigtime */
-.lab .labtime { font-size: clamp(64px, 9vw, 132px); font-weight: 500; letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; transition: color 0.18s; }
+.lab .labtime { font-family: var(--timer-font, var(--sans)); font-size: calc(clamp(64px, 9vw, 132px) * var(--timer-scale, 1)); font-weight: var(--timer-weight, 500); letter-spacing: -0.045em; line-height: 1; font-variant-numeric: tabular-nums; transition: color 0.18s; }
 .lab .live-stats { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 16px; }
 .lab .live-stats div { font-size: 13px; color: var(--dim); }
 .lab .live-stats b { display: block; font-size: 22px; font-weight: 500; line-height: 1.2; color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -542,7 +542,7 @@ input[type="checkbox"] { accent-color: var(--fg); }
 .scramble-text > span { display: block; }
 .clock {
   width: 100%; text-align: center; contain: layout paint;
-  font-size: min(var(--timer-size), calc(var(--timer-width) / (var(--digits, 4) * 0.6)));
+  font-size: min(calc(var(--timer-size) * var(--timer-scale, 1)), calc(var(--timer-width) / (var(--digits, 4) * 0.6)));
   transition: color 80ms linear, transform 110ms var(--ease);
 }
 .clock.holding, .clock.armInspect { transform: scale(0.965); }

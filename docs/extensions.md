@@ -66,3 +66,13 @@ Use [the octahedron example](../src/catalogue/examples/fto.json) to write a gene
 The [TypeScript SDK](../src/lib/extensions.ts) exports the JSON types and `validateExtension(raw)`. Await it with a JSON string. It returns a validated pack or throws an error. Use `permission(pack)` to read the access description. Run `npm test -- src/lib/extensions.test.ts` to check the examples and catalogue.
 
 Cadence stores installed data in `cadence:workshop:1`. The existing `packs` array holds lessons. The `community` array lists catalogue IDs eligible for updates. The `autoUpdate` flag defaults to false. The `extras` array holds theme and puzzle files. Optional `themePack` stores the global theme ID. `themes` maps puzzle IDs to theme overrides and `hiddenPacks` stores disabled lesson pack IDs. Optional `practice` holds a puzzle pack ID in `id` and the local numeric `sessionId`. Backups omit the active practice session reference. Select Practice again after restoring. The receiving device keeps its update preference.
+
+## Custom theme format
+
+The [theme editor](user-guide.md#editing-a-theme) exports a theme with an optional `design` object. Existing accent-only themes still work. For a full design, include all seven fields.
+
+- `background`, `surface` and `text` use six-digit hex colours. The editor requires text contrast of 4.5:1 and accent contrast of 3:1 against both backgrounds.
+- `font` is Sans, Mono or System. Integer `weight` ranges from 300 to 700. Integer `scale` ranges from 70 to 115 percent.
+- `stickers` maps U, D, F, B, R and L to six-digit hex colours for the flat 3×3 net.
+
+Older clients that only support accent themes reject the extra field. Omit `design` to share an accent-only file with those clients.
