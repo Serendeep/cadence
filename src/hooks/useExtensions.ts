@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { accentInk } from '../lib/extensions'
+import { themeVariables } from '../lib/themes'
 import { useSolving } from '../lib/solving'
 import { configure, getWorkshop, useWorkshop } from '../lib/workshop'
 import { toast } from '../lib/toast'
@@ -15,11 +15,10 @@ export function useExtensions(event?: string) {
   useEffect(() => {
     if (!theme) return
     const style = document.documentElement.style
-    style.setProperty('--acc', theme.accent)
-    style.setProperty('--acc-ink', accentInk(theme.accent))
+    const vars = themeVariables(theme)
+    for (const [name, value] of Object.entries(vars)) style.setProperty(name, value)
     return () => {
-      style.removeProperty('--acc')
-      style.removeProperty('--acc-ink')
+      for (const name of Object.keys(vars)) style.removeProperty(name)
     }
   }, [theme])
 

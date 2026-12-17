@@ -33,6 +33,7 @@ const THEME_SWATCH: Record<Exclude<ThemeName, 'system'>, [string, string, string
   'mono-light': ['#ffffff', '#111111', '#2a62c9'],
 }
 
+const ThemeEditor = lazy(() => import('../components/ThemeEditor'))
 const Workshop = lazy(() => import('../components/Workshop').then(m => ({ default: m.Workshop })))
 
 function download(name: string, data: unknown) {
@@ -91,6 +92,7 @@ export function SettingsPage() {
   const s = useSettings()
   const { session } = useSessionData()
   const preferences = useWorkshop()
+  const [editing, editTheme] = useState(false)
   const themePack = preferences.themes?.[session?.event ?? ''] ?? preferences.themePack
   const clearPackTheme = () => {
     const themes = { ...preferences.themes }
@@ -249,6 +251,9 @@ export function SettingsPage() {
               )
             })}
           </SettingsRow>
+          {editing ? <Suspense fallback={<p>Loading editor…</p>}>
+            <ThemeEditor event={session?.event ?? '333'} active={themePack} close={() => editTheme(false)} />
+          </Suspense> : <button className="btn" onClick={() => editTheme(true)}>Edit theme</button>}
             </>
           )}
           {active === 'timing' && (

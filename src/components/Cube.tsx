@@ -3,9 +3,7 @@ import { faceGrid, type CubeState, type Face } from '../lib/cube'
 import { twistyPuzzle } from '../lib/events'
 import { angleBetween, IDENTITY, slerp, type Quat } from '../lib/orientation'
 
-const STICKER: Record<Face, string> = {
-  U: '#f5f5f5', D: '#f4d23a', F: '#2fa84f', B: '#2f6fd6', R: '#d8343a', L: '#f08a24',
-}
+import { stickers } from '../lib/themes'
 
 const NET_POS: Record<Face, [number, number]> = { U: [0, 3], L: [3, 0], F: [3, 3], R: [3, 6], B: [3, 9], D: [6, 3] }
 
@@ -15,12 +13,12 @@ export const CubeNet = memo(function CubeNet({ state, size = 12 }: { state: Cube
     () =>
       (Object.keys(NET_POS) as Face[]).flatMap((f) => {
         const [r, c] = NET_POS[f]
-        return faceGrid(state, f).map((k, i) => ({ key: `${f}${i}`, row: r + 1 + Math.floor(i / 3), col: c + 1 + (i % 3), color: STICKER[k] }))
+        return faceGrid(state, f).map((k, i) => ({ key: `${f}${i}`, row: r + 1 + Math.floor(i / 3), col: c + 1 + (i % 3), color: `var(--sticker-${k}, ${stickers[k]})` }))
       }),
     [state],
   )
   return (
-    <div className="net" style={{ ['--s' as string]: `${size}px` }} role="img" aria-label="Scrambled cube, white on top, green in front">
+    <div className="net" style={{ ['--s' as string]: `${size}px` }} role="img" aria-label="Scrambled cube, U on top and F in front">
       {cells.map((c) => (
         <i key={c.key} style={{ gridRow: c.row, gridColumn: c.col, background: c.color }} />
       ))}
