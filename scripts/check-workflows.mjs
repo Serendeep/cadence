@@ -258,6 +258,29 @@ async function savedLibrary() {
   await page.close()
 }
 
+async function discovery() {
+  const page = await profile(390)
+  const base = server.resolvedUrls.local[0]
+  for (const [slug, short] of [['pyraminx', 'Pyra'], ['2x2x2', '2x2'], ['pyraminx', 'Pyra']]) {
+    await page.goto(base + 'timers/' + slug + '/')
+    await page.locator('.action').click()
+    await page.locator('.cfg b').filter({ hasText: short }).first().waitFor()
+    await page.waitForSelector(ready)
+    assert.equal(new URL(page.url()).hash, '#/timer')
+  }
+  await page.goto(base + 'algorithms/')
+  assert.equal(await page.locator('li').count(), 78)
+  await page.getByRole('searchbox').fill('oll21')
+  assert.equal(await page.locator('li:visible').count(), 1)
+  await page.locator('li:visible a').click()
+  await page.getByRole('heading', { name: 'OLL 21', exact: true }).waitFor()
+  await page.goto(base + 'extensions/cross-ladder/')
+  await page.locator('.action').click()
+  await page.locator('.extension-row').filter({ hasText: 'Cross ladder' }).waitFor()
+  assert.equal(await page.locator('.extension-row').count(), 1)
+  await page.close()
+}
+
 async function publicGuides() {
   const page = await browser.newPage({ javaScriptEnabled: false })
   const base = server.resolvedUrls.local[0]
@@ -265,7 +288,7 @@ async function publicGuides() {
   assert.match(robots, /Sitemap: https:\/\/timer.serendeep.app\/sitemap.xml/)
   const xml = await (await page.request.get(base + 'sitemap.xml')).text()
   const urls = Array.from(xml.matchAll(/<loc>(.*?)<\/loc>/g), m => m[1])
-  assert.equal(new Set(urls).size, 20)
+  assert.equal(new Set(urls).size, 52)
   for (const canonical of urls) {
     await page.goto(base + new URL(canonical).pathname.slice(1))
     assert.equal(await page.locator('link[rel=canonical]').getAttribute('href'), canonical)
@@ -302,6 +325,7 @@ async function linkedExtension() {
 }
 
 try {
+  await discovery()
   await savedLibrary()
   await publicGuides()
   await linkedExtension()

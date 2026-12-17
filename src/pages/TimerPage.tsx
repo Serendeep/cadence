@@ -1,21 +1,50 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSessionData } from '../hooks/useSessionData'
-import { addSolve } from '../lib/db'
+import { addSolve, createSession } from '../lib/db'
 import { useDevices } from '../lib/deviceStore'
 import { FewestMoves } from '../components/FewestMoves'
-import { supportsSmartTimer } from '../lib/events'
+import { EVENTS, supportsSmartTimer } from '../lib/events'
 import { drillScramble } from '../lib/drills'
 import { useWorkshop } from '../lib/workshop'
 import { nextScramble } from '../lib/scramble'
-import { useSettings } from '../lib/settings'
+import { setSettings, useSettings } from '../lib/settings'
 import { effective } from '../lib/time'
 import { toast } from '../lib/toast'
 import { FocusView } from './FocusView'
 import { LabView } from './LabView'
 import type { TimerSaveInput, TimerViewProps } from './timerTypes'
 
+type TimerProps = { onFocusChange: (focused: boolean) => void }
+
+export function TimerPage(props: TimerProps) {
+  const { sessions, session } = useSessionData()
+  const { drill } = useSettings()
+  const { practice } = useWorkshop()
+  const [target, setTarget] = useState(() => {
+    const event = new URLSearchParams(location.hash.split('?')[1]).get('event')
+    return EVENTS.find(e => e.id === event)
+  })
+  const started = useRef(false)
+  useEffect(() => {
+    if (!target || !session || started.current) return
+    started.current = true
+    const usable = (s: typeof session) => s.event === target.id && !s.archived &&
+      s.id !== drill?.sessionId && s.id !== practice?.sessionId
+    const existing = usable(session) ? session : sessions.find(usable)
+    history.replaceState(history.state, '', '#/timer')
+    void (async () => {
+      try {
+        const sessionId = existing?.id ?? await createSession(target.short, target.id)
+        if (location.hash === '#/timer') setSettings({ sessionId })
+      } catch { toast('Could not open the requested puzzle.') }
+      finally { setTarget(undefined) }
+    })()
+  }, [target, session, sessions, drill, practice])
+  return target ? <p role="status">Opening {target.name}…</p> : <ActiveTimer {...props} />
+}
+
 /** Owns the scramble and saving; shows the Lab view when a smart cube is connected on a 3x3 event. */
-export function TimerPage({ onFocusChange }: { onFocusChange: (f: boolean) => void }) {
+function ActiveTimer({ onFocusChange }: TimerProps) {
   const settings = useSettings()
   const data = useSessionData()
   const devices = useDevices()

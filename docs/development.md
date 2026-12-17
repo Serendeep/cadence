@@ -87,6 +87,10 @@ Set Settings > input to smart cube first, so the timer page shows the lab.
 
 The Vite plugin in [scripts/site.ts](../scripts/site.ts) builds the guide index, one page per event, the csTimer migration guide and the extension guide. Edit [solveGuides.ts](../src/lib/solveGuides.ts) for instructions shared with Learn. The generated HTML works without JavaScript. Keep the sitemap limited to public pages. Session data, settings and shared import URLs belong in app fragments.
 
+[Discovery pages](../scripts/discovery.ts) adds event timers, the searchable OLL and PLL reference, a glossary, a csTimer comparison and individual library listings. The app and site share [algorithm cases](../src/lib/algorithmCases.ts). Run `node scripts/check-workflows.mjs` after building to exercise deep links and verify the sitemap without JavaScript.
+
+For Google Search Console or Bing Webmaster Tools, set `GOOGLE_SITE_VERIFICATION` or `BING_SITE_VERIFICATION` in the build environment. Supply only the public verification token from the HTML tag. Omitted values produce no verification tags. After deploying, complete verification in the respective service and submit `https://timer.serendeep.app/sitemap.xml`.
+
 Use `npm run build` and `npx wrangler dev --local` to check `/robots.txt`, `/sitemap.xml`, `/guides/` and `/extensions/`. Unknown paths should return 404. Cadence uses hash routes, so only root navigations need the offline app fallback.
 
 ## Tests
