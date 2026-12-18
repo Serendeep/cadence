@@ -86,3 +86,9 @@ Both exercises save locally with Learn progress and travel in a JSON backup. The
 ## Method references
 
 The 2x2 guide follows [J Perm's method families](https://jperm.net/2x2/faster). The Skewb chapters use [Sarah Strong's method](https://sarah.cubing.net/skewb/my-method.html) with the player's axis names. The large cube chapters use [Yau's stage order](https://speedcubing.org/pages/4-4-yau-method-tutorial-learn-3-2-3-edge-pairing) and the [inner slice parity sequence](https://rubik-cube.net/guide/5x5/). The last-layer examples use [Ranzha's Square-1 cases](https://ranzha.cubing.net/square-1/pll.html), [Pyraminx edge cycles](https://rubik.rossmel.com/en/cube/pyra) and the [Megaminx guide](https://speedcubing.org/pages/how-to-solve-a-megaminx).
+
+## Collect scrambles from Solves
+
+Choose **Solves → More → Collect scrambles**. Select attempts across pages, enter a new or existing collection name, then choose **Open in Learn**. The collection filter also includes any lessons with that name. On mobile, open **Browse lessons** to see the list.
+
+Use **My collections** in a lesson to remove a tag. Collections refer to the original solves. Deleting a solve also removes its scramble from the list. Include those solves when moving your collections with a JSON backup.

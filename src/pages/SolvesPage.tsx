@@ -1,3 +1,4 @@
+import { CollectScrambles } from '../components/CollectScrambles'
 import { Accuracy, MoveSummary } from '../components/PuzzleResults'
 import { blindPhases, moveLabel, moveScore, moveStats } from '../lib/puzzleTiming'
 import { Dialog } from '../components/Dialog'
@@ -46,6 +47,7 @@ export function SolvesPage() {
   const [paging, setPaging] = useState({ session: session?.id, shown: PAGE })
   const shown = paging.session === session?.id ? paging.shown : PAGE
   const [openId, setOpenId] = useState<number | null>(null)
+  const [collecting, collect] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [mergeTarget, setMergeTarget] = useState<number | null>(null)
@@ -80,6 +82,7 @@ export function SolvesPage() {
   const target = sessions.find((s) => s.id === mergeTarget)
   if (loading) return <div className="page dim" role="status">Loading session…</div>
   const moreItems = [
+    ...(solves.length ? [{ key: 'collect', label: 'Collect scrambles', onSelect: () => collect(true) }] : []),
     session?.archived
       ? { key: 'unarchive', label: 'Unarchive', onSelect: () => void updateSession(session.id!, { archived: false }) }
       : { key: 'archive', label: 'Archive', onSelect: () => session?.id != null && void updateSession(session.id, { archived: true }) },
@@ -96,6 +99,7 @@ export function SolvesPage() {
 
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
+      {collecting && session && <CollectScrambles key={session.id} solves={solves} event={session.event} close={() => collect(false)} />}
       <div className="pagehead">
         <div>
           {renaming && session?.id != null ? (

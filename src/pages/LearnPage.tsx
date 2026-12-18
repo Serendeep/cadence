@@ -100,7 +100,10 @@ function Chapters({ event, solve, retries, reviews, update }: ReturnType<typeof 
   const [selected, select] = useState(() => resume(all, reviews, new URLSearchParams(location.hash.split('?')[1])))
   const [quiz, setQuiz] = useState(false)
   const collections = [...new Set(all.flatMap(l => reviews[l.id]?.collections ?? []))].sort()
-  const [requestedFilter, setFilter] = useState('All')
+  const [requestedFilter, setFilter] = useState(() => {
+    const tag = new URLSearchParams(location.hash.split('?')[1]).get('collection')
+    return tag ? '@' + tag : 'All'
+  })
   const filter = requestedFilter.startsWith('@') && !collections.includes(requestedFilter.slice(1)) ? 'All' : requestedFilter
   const [now, setNow] = useState(Date.now)
   const due = (l: Lesson) => (reviews[l.id]?.due ?? Infinity) <= now
@@ -119,6 +122,7 @@ function Chapters({ event, solve, retries, reviews, update }: ReturnType<typeof 
   useEffect(() => { update(item.id, { opened: Date.now() }) }, [item.id, update])
   const open = (id: string) => {
     const params = new URLSearchParams({ event, lesson: id })
+    if (filter.startsWith('@')) params.set('collection', filter.slice(1))
     if (/^solve-\d+$/.test(id)) params.set('solve', id.slice(6))
     history.replaceState(history.state, '', '#/learn?' + params)
     select(id)
