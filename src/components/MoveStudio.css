@@ -17,3 +17,5 @@
 .turns .textbtn { font-family: var(--mono); min-width: 32px; padding: 6px; border-radius: 6px; }
 .turns [data-pause=true] { box-shadow: inset 0 -2px var(--acc); }
 .turns [aria-pressed=true] { color: var(--acc-ink); background: var(--acc); }
+.replay-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; text-align: center; overflow-wrap: anywhere; }
+.replay-pair .twisty-host { height: clamp(100px, 30vw, 190px); }
