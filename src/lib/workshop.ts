@@ -72,6 +72,7 @@ function read<T>(key: string, fallback: T): T {
 function write(key: string, value: unknown) {
   try {
     localStorage.setItem(key, JSON.stringify(value))
+    return true
   } catch { toast('Storage is full or unavailable. Changes will last until reload.') }
 }
 
@@ -147,13 +148,16 @@ export function useReviews(event: string) {
   const key = 'cadence:reviews:' + event
   const [reviews, set] = useState(() => read<Record<string, Review>>(key, {}))
   const latest = useRef(reviews)
-  const update = useCallback((id: string, review: Review) => {
-    const next = { ...latest.current, [id]: { ...latest.current[id], ...review } }
+  const updateMany = useCallback((entries: Record<string, Review>) => {
+    const next = { ...latest.current, ...entries }
     latest.current = next
     set(next)
-    write(key, next)
+    return write(key, next)
   }, [key])
-  return { reviews, update }
+  const update = useCallback((id: string, review: Review) => {
+    updateMany({ [id]: { ...latest.current[id], ...review } })
+  }, [updateMany])
+  return { reviews, update, updateMany }
 }
 
 export function usePuzzleChoices(current?: string) {
