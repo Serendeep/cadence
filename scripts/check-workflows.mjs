@@ -104,6 +104,13 @@ async function compactTimer() {
 
   await page.goto(url + 'solves')
   await button(page, 'Session actions').click()
+  await page.getByText('Session goal', { exact: true }).click()
+  await page.getByLabel('Under this many seconds').fill('16.3')
+  await button(page, 'Save goal').click()
+  await page.getByText('Goal · under 16.3s · 3 of last 5').waitFor()
+  await page.reload()
+  await page.getByText('Goal · under 16.3s · 3 of last 5').waitFor()
+  await button(page, 'Session actions').click()
   await page.getByText('Collect scrambles', { exact: true }).click()
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Collection name').fill('Slow & tricky')

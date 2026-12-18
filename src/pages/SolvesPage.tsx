@@ -1,3 +1,4 @@
+import { goalInput, goalProgress, validGoal } from '../lib/sessionGoal'
 import { CollectScrambles } from '../components/CollectScrambles'
 import { Accuracy, MoveSummary } from '../components/PuzzleResults'
 import { blindPhases, moveLabel, moveScore, moveStats } from '../lib/puzzleTiming'
@@ -47,6 +48,7 @@ export function SolvesPage() {
   const [paging, setPaging] = useState({ session: session?.id, shown: PAGE })
   const shown = paging.session === session?.id ? paging.shown : PAGE
   const [openId, setOpenId] = useState<number | null>(null)
+  const [editingGoal, editGoal] = useState(false)
   const [collecting, collect] = useState(false)
   const [renaming, setRenaming] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
@@ -82,6 +84,7 @@ export function SolvesPage() {
   const target = sessions.find((s) => s.id === mergeTarget)
   if (loading) return <div className="page dim" role="status">Loading session…</div>
   const moreItems = [
+    { key: 'goal', label: 'Session goal', onSelect: () => editGoal(true) },
     ...(solves.length ? [{ key: 'collect', label: 'Collect scrambles', onSelect: () => collect(true) }] : []),
     session?.archived
       ? { key: 'unarchive', label: 'Unarchive', onSelect: () => void updateSession(session.id!, { archived: false }) }
@@ -99,6 +102,22 @@ export function SolvesPage() {
 
   return (
     <div className="page" style={{ maxWidth: 1100 }}>
+      {editingGoal && session?.id != null && <Dialog title="Session goal" onClose={() => editGoal(false)}>
+        <form className="pack-form" onSubmit={e => {
+          e.preventDefault()
+          const value = new FormData(e.currentTarget).get('goal')
+          const goal = validGoal(session.event, Number(value))
+          if (value && goal == null) return
+          void updateSession(session.id!, { goal }).then(() => editGoal(false), () => toast('Could not save your goal.'))
+        }}>
+          <label>{goalInput(session.event).label}
+            <input type="number" name="goal" defaultValue={session.goal} min={goalInput(session.event).min}
+              max={goalInput(session.event).max} step={goalInput(session.event).step} />
+          </label>
+          <small>Track the last five attempts in this session. Leave blank to clear the goal.</small>
+          <button className="btn primary">Save goal</button>
+        </form>
+      </Dialog>}
       {collecting && session && <CollectScrambles key={session.id} solves={solves} event={session.event} close={() => collect(false)} />}
       <div className="pagehead">
         <div>
@@ -123,6 +142,7 @@ export function SolvesPage() {
             {blind && solves.length > 0 && <> · <Accuracy solves={solves} /></>}
             {!fmc && stats.count > 0 && <> · mean {formatMs(stats.mean, dec)} · best {formatMs(stats.best, dec)}</>}
           </p>
+          {session?.goal != null && <button className="textbtn" onClick={() => editGoal(true)}>Goal · {goalProgress(session, solves)}</button>}
         </div>
         <div className="actions">
           <select aria-label="Session" value={session?.id ?? ''} onChange={(e) => setSettings({ sessionId: Number(e.target.value) })}>

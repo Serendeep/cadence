@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { liveQuery } from 'dexie'
 import { expect, test, vi } from 'vitest'
-import { addSolve, createSession, db, deleteSolve, ensureSession, mergeSession, onSolveDeleted, removeEmptyMains, sessionSolves, updateSolve } from './db'
+import { addSolve, createSession, db, deleteSolve, ensureSession, importData, mergeSession, onSolveDeleted, removeEmptyMains, sessionSolves, updateSolve } from './db'
 import type { Solve } from './types'
 
 test('deletion notifies views after committing and supports undo and edits', async () => {
@@ -89,5 +89,16 @@ test('empty Main cleanup removes extra empty Mains but keeps one with solves, th
   expect(left).not.toContain(c)
   // deletions sync to other devices
   expect((await db.tombstones.toArray()).filter((t) => t.kind === 'session')).toHaveLength(2)
+  await db.delete()
+})
+
+test('restores a missing session goal and keeps a local target on later imports', async () => {
+  await db.open()
+  const id = await ensureSession()
+  const session = { name: 'Main', event: '333', created: 1, order: 0 }
+  for (const goal of [14, 17]) {
+    await importData({ sessions: [{ ...session, goal }], solves: [], skipped: 0 })
+    expect((await db.sessions.get(id))?.goal).toBe(14)
+  }
   await db.delete()
 })

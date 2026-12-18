@@ -1,3 +1,4 @@
+import { validGoal } from './sessionGoal'
 import { waitForIdle, whenNotSolving } from './solving'
 import { useSyncExternalStore } from 'react'
 import { db, onDbChange, removeEmptyMainsOnce, withoutChangeEvents } from './db'
@@ -145,7 +146,7 @@ async function localChanges(): Promise<SyncRecord[]> {
 
 function cleanSession(d: Record<string, unknown>): Omit<Session, 'id' | 'uid' | 'updated'> | null {
   if (typeof d.name !== 'string' || typeof d.event !== 'string') return null
-  return { name: d.name, event: d.event, created: finite(d.created) ? d.created : Date.now(), order: finite(d.order) ? d.order : 0, archived: d.archived === true }
+  return { name: d.name, event: d.event, created: finite(d.created) ? d.created : Date.now(), order: finite(d.order) ? d.order : 0, archived: d.archived === true, goal: validGoal(d.event, d.goal) }
 }
 
 /** Newest edit wins; a local deletion newer than the incoming edit wins too. */

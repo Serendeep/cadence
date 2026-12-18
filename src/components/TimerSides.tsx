@@ -1,3 +1,4 @@
+import { goalProgress } from '../lib/sessionGoal'
 import type { Round } from '../lib/timerExtras'
 import { ClockDials } from './ClockDials'
 import { AnimatePresence, motion } from 'motion/react'
@@ -53,6 +54,8 @@ export const TimerWidgets = memo(function TimerWidgets({ layout, session, solves
     if (slot === 'preview' && event === 'clock') return scramble && <ClockDials key={scramble} scramble={scramble} />
     if (slot === 'preview') return !isBlind(event) && scramble && <Preview event={event} scramble={scramble} large={large} />
     if (slot === 'goals') {
+      if (session?.goal != null) return <div>Goal · {goalProgress(session, solves)}</div>
+      if (isBlind(event) || event === '333fm') return <a href="#/solves">Set a session goal</a>
       const last = values.at(-1)
       return <div>Goal · under {seconds}s {last != null && <b className={last < seconds * 1000 ? 'good' : 'bad'}>{formatMs(last, decimals)}</b>}</div>
     }

@@ -182,7 +182,13 @@ export async function importData(data: ImportedData): Promise<number[]> {
     const existing = await db.sessions.toArray()
     let order = Math.max(-1, ...existing.map((s) => s.order)) + 1
     const ids: number[] = []
-    for (const s of data.sessions) ids.push(matchSession(existing, s)?.id ?? (await db.sessions.add({ ...s, order: order++ })))
+    for (const s of data.sessions) {
+      const match = matchSession(existing, s)
+      if (match?.id != null && match.goal == null && s.goal != null) {
+        await db.sessions.update(match.id, { goal: s.goal })
+      }
+      ids.push(match?.id ?? (await db.sessions.add({ ...s, order: order++ })))
+    }
     const rows = data.solves.map(({ sessionIndex, ...rest }) => ({ ...rest, sessionId: ids[sessionIndex] }))
     await db.solves.bulkAdd(rows)
     return ids
