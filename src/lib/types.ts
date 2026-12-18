@@ -54,4 +54,6 @@ export interface Session extends Synced {
   order: number
   /** Hidden from the session menu unless it is the one open */
   archived?: boolean
+  /** Seconds, maximum FMC moves, or blind successes in five attempts. */
+  goal?: number
 }

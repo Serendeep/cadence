@@ -1,3 +1,4 @@
+import { goalProgress } from '../lib/sessionGoal'
 import { useEffect, useState } from 'react'
 import { moveLabel, parseSolution, solutionLimit, solvesScramble } from '../lib/puzzleTiming'
 import { formatMs } from '../lib/time'
@@ -45,6 +46,7 @@ export function FewestMoves(props: TimerViewProps) {
       <ScrambleLine {...props} keepVisible />
     </fieldset>
     {start == null ? <>
+      {data.session?.goal != null && <small>Goal · {goalProgress(data.session, data.solves)}</small>}
       <button className="btn primary" disabled={!scramble} onClick={() => setStart(performance.now())}>Start attempt</button>
       {last && <p>Last attempt · {last.solution && <strong>{moveLabel(last)} {last.penalty !== 'dnf' && 'moves'} · </strong>}{formatMs(last.time)}</p>}
     </> : <>

@@ -1,3 +1,4 @@
+import { validGoal } from './sessionGoal'
 import { parseSolution } from './puzzleTiming'
 import type { Portable } from './portable'
 import { METHODS, type Method } from './cfop'
@@ -136,7 +137,7 @@ function parseBackup(json: unknown): ImportedData {
   for (const s of json.sessions) {
     if (!isObj(s) || !finite(s.id) || typeof s.name !== 'string') continue
     index.set(s.id, out.sessions.length)
-    out.sessions.push({ name: s.name, event: typeof s.event === 'string' ? s.event : '333', created: finite(s.created) ? s.created : Date.now(), order: out.sessions.length, archived: s.archived === true })
+    out.sessions.push({ name: s.name, event: typeof s.event === 'string' ? s.event : '333', created: finite(s.created) ? s.created : Date.now(), order: out.sessions.length, archived: s.archived === true, goal: validGoal(typeof s.event === 'string' ? s.event : '333', s.goal) })
   }
   for (const v of json.solves) {
     const si = isObj(v) && finite(v.sessionId) ? index.get(v.sessionId) : undefined

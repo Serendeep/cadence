@@ -66,6 +66,12 @@ A bar under the time shows how long each phase took. Timing with the keyboard, t
 
 ## Sessions
 
+Choose **Solves → More → Session goal** to track your last five attempts. For timed events, enter a time in seconds. A result must beat the target after penalties. For fewest moves, enter the maximum move count. For blindfolded events, choose how many successful attempts you want out of five. A DNF counts as a miss.
+
+Progress appears in Solves and in the optional Goal timer widget. Click the goal in Solves to edit it. Save an empty field to clear it. When importing solves from a Cadence backup, a matching session keeps its existing goal.
+
+Use **More → Collect scrambles** to [practise selected attempts in Learn](learning.md#collect-scrambles-from-solves).
+
 Each session belongs to one event and keeps its own averages.
 
 The Solves page lists the current session's solves, newest first and grouped by day, with ao5 and ao12 for each. Pick another session from the menu at the top. "More" holds New session, Rename, Delete session, Import from csTimer, Archive and Merge into….
