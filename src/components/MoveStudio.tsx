@@ -29,6 +29,7 @@ export function MoveStudio({ solve, event, scramble }: Props) {
   const [cursor, jump] = useState(-1)
   const [threshold, setThreshold] = useState(500)
   const timeline = useMemo(() => record ? moveTimeline(record, capture) : [], [record, capture])
+  const [pinned, pin] = useState<Replay>()
   const selected = timeline[cursor]
   const pauses = timeline.flatMap((turn, i) => turn.gap != null && turn.gap >= threshold ? [i] : [])
   const [browse, setBrowse] = useState(false)
@@ -88,8 +89,11 @@ export function MoveStudio({ solve, event, scramble }: Props) {
           placeholder={example?.alg} onChange={e => edit({ ...draft, moves: e.target.value })} />
       </label>
       <small id="steps-help" className="dim">Use one line per step. Add // and a name after the moves. Edits stay here until you close.</small>
+      {pinned && <button className="textbtn" onClick={() => pin(undefined)}>Stop comparing</button>}
       {message && <p role="alert">{message}</p>}
       {record && <>
+        {pinned ? <Comparison event={event} first={pinned} second={{ record, timeline }} threshold={threshold} /> : <>
+        {timeline.length > 0 && <button className="textbtn" onClick={() => pin({ record, timeline })}>Pin for comparison</button>}
         {!!record.steps.length && <div className="study-actions">
           <select aria-label="Replay step" value={step} onChange={e => { jump(-1); setStep(Number(e.target.value)) }}>
             <option value={-1}>Full replay · {record.count} moves</option>
@@ -122,6 +126,7 @@ export function MoveStudio({ solve, event, scramble }: Props) {
           id: 'turn', title: 'Move ' + (cursor + 1), steps: [],
           setup: [record.setup, ...timeline.slice(0, cursor).map(t => t.move)].join(' ').trim(), alg: selected.move,
         }} />
+        </>}
       </>}
     </>}
   </div>
@@ -191,5 +196,39 @@ function Explorer({ event, load }: { event: string; load: (lesson: Lesson) => vo
       <p className="dim">{item.steps[0]}</p>
       <LessonPlayer key={item.id} event={event} item={item} />
     </> : <p role="status">No matches. Try a shorter search.</p>}
+  </>
+}
+
+interface Replay {
+  record: Reconstruction
+  timeline: ReturnType<typeof moveTimeline>
+}
+
+function Comparison({ event, first, second, threshold }: { event: string; first: Replay; second: Replay; threshold: number }) {
+  const [index, seek] = useState(0)
+  const end = Math.max(first.timeline.length, second.timeline.length)
+  return <>
+    <p className="dim">Choose another recording or edit the moves above. Both puzzles advance by move number.</p>
+    {first.record.setup !== second.record.setup && <small>Different starting scrambles</small>}
+    <div className="replay-pair">
+      {[first, second].map(({ record, timeline }, i) => {
+        const count = Math.min(index, timeline.length)
+        const turn = timeline[count - 1]
+        const title = i ? 'Current' : 'Pinned'
+        const setup = [record.setup, ...timeline.slice(0, count).map(t => t.move)].join(' ').trim()
+        return <div key={title}>
+          <b>{title} · {count}/{timeline.length}</b>
+          <Twisty event={event} setup={setup} label={title + ' move ' + count} />
+          <p>{turn?.move ?? 'Start'}{turn?.time != null && ' at ' + turn.time + ' ms'}</p>
+          <small>{record.result}</small>
+          {timeline[0]?.time != null && <p>{timeline.filter(t => t.gap != null && t.gap >= threshold).length} gaps ≥ {threshold} ms</p>}
+        </div>
+      })}
+    </div>
+    <input type="range" min={0} max={end} value={index} aria-label="Comparison move" onChange={e => seek(Number(e.target.value))} />
+    <div className="study-actions">
+      <button className="textbtn" disabled={!index} onClick={() => seek(index - 1)}>Previous move</button>
+      <button className="textbtn" disabled={index === end} onClick={() => seek(index + 1)}>Next move</button>
+    </div>
   </>
 }

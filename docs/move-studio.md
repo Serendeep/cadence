@@ -28,3 +28,9 @@ Choose **Export text** to save or share the scramble, steps and labels. Loading 
 Open **Algorithm explorer** and search for a title, shape or move sequence. The list includes examples for your puzzle, algorithms in installed lesson packs and the 3×3 last layer cases for 3×3 events.
 
 Select a case to play it. Choose **Quiz me** to identify a position among the filtered cases. After you answer, Cadence shows the case and its moves. **Edit moves** replaces the current reconstruction with that example.
+
+## Compare two solutions
+
+Choose **Pin for comparison**, then load another recorded solve or edit the moves. Use the slider or arrow keys to step through both puzzles by move number. The shorter solution stays at its last position. Check the scramble warning before comparing move counts.
+
+Recorded turns show elapsed milliseconds and the total number of gaps at your selected threshold. Editing a sequence removes its timing data from the comparison. **Stop comparing** keeps the current draft. Closing Move studio clears the pin.
